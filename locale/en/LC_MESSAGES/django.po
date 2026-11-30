@@ -218,6 +218,9 @@ msgstr "Got it"
 msgid "RECUPERAR ACCESO"
 msgstr "RECOVER ACCESS"
 
+msgid "Bienvenido de nuevo a tu descanso"
+msgstr "Welcome back to your rest"
+
 msgid "¿Olvidaste tu contraseña?"
 msgstr "Forgot your password?"
 
