@@ -221,6 +221,9 @@ msgstr "RECOVER ACCESS"
 msgid "Bienvenido de nuevo a tu descanso"
 msgstr "Welcome back to your rest"
 
+msgid "Gestiona tus reservas, consulta tus planes y disfruta de una atención personalizada frente al mar."
+msgstr "Manage your reservations, check your plans, and enjoy personalized service by the sea."
+
 msgid "¿Olvidaste tu contraseña?"
 msgstr "Forgot your password?"
 
@@ -479,6 +482,15 @@ msgstr "Create plan type"
 msgid "Disponibles"
 msgstr "Available"
 
+msgid "plan disponible"
+msgstr "plan available"
+
+msgid "planes disponibles"
+msgstr "plans available"
+
+msgid "planes disponibles para estas fechas"
+msgstr "plans available for these dates"
+
 msgid "Duración"
 msgstr "Duration"
 
@@ -610,3 +622,24 @@ msgstr "room types."
 
 msgid "tipos de planes."
 msgstr "plan types."
+
+msgid "Planes posibles"
+msgstr "Possible packages"
+
+msgid "Según habitaciones no bloqueadas del tipo"
+msgstr "Based on unblocked rooms of this type"
+
+msgid "plan completo disponible"
+msgstr "complete package available"
+
+msgid "planes completos disponibles"
+msgstr "complete packages available"
+
+msgid "habitaciones disponibles"
+msgstr "rooms available"
+
+msgid "habitaciones requeridas por plan"
+msgstr "rooms required per package"
+
+msgid "No hay planes completos disponibles para estas fechas."
+msgstr "No complete packages are available for these dates."

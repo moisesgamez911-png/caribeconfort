@@ -56,12 +56,6 @@ document.addEventListener("DOMContentLoaded", function () {
             adToggle.setAttribute("aria-expanded", abierto ? "true" : "false");
             try { localStorage.setItem("cc_admin_menu_v2", abierto ? "1" : "0"); } catch (e) {}
         });
-        const enlacesMenu = adRail.querySelectorAll("a.ad-item");
-        enlacesMenu.forEach(enlace => {
-            enlace.addEventListener("click", function() {
-                try { localStorage.setItem("cc_admin_menu_v2", "0"); } catch (e) {}
-            });
-        });
     }
 
     if (adRail && adCompactToggle) {

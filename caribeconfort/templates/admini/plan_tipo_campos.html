@@ -35,10 +35,6 @@
         <input id="planDuracion{{ form_id }}" name="duracion_dias" type="number" min="1" max="365" value="{% if plan %}{{ plan.duracion_dias }}{% else %}5{% endif %}" required>
     </div>
     <div class="adm-field">
-        <label for="planDisponibles{{ form_id }}">{% trans "Reservas disponibles" %}</label>
-        <input id="planDisponibles{{ form_id }}" name="disponibles" type="number" min="0" max="2147483647" value="{% if plan %}{{ plan.disponibles }}{% else %}10{% endif %}" required>
-    </div>
-    <div class="adm-field">
         <label for="planAdultos{{ form_id }}">{% trans "Máximo de adultos" %}</label>
         <input id="planAdultos{{ form_id }}" name="max_adultos" type="number" min="1" max="100" value="{% if plan %}{{ plan.max_adultos }}{% else %}4{% endif %}" required>
     </div>

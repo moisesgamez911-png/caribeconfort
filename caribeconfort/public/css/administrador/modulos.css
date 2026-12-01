@@ -402,7 +402,7 @@ html[data-theme="dark"] .adm-category-actions .adm-button-danger {
 .room-edit-button svg { width: 17px; height: 17px; }
 .room-list-section { margin-top: 20px; }
 .room-list-section > .adm-section-heading { align-items: flex-end; }
-.room-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.room-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .room-card {
     overflow: hidden;
     min-width: 0;

@@ -53,6 +53,20 @@ html {
     color: #fff;
 }
 
+.fila {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+
 .services-hero-image {
     position: absolute;
     inset: 0;

@@ -498,6 +498,19 @@ html[data-theme="dark"] body:not(.admin-dashboard-page) .reception-card td {
     color: #C4CECD;
 }
 
+.fila {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 @media (max-width: 1050px) {
     body:not(.admin-dashboard-page) .ad-main,
     body:not(.admin-dashboard-page) .rp-main,
@@ -1813,7 +1826,7 @@ body:not(.admin-dashboard-page) .room-card {
     box-shadow: 0 1px 3px rgba(17, 24, 39, .04);
 }
 
-body:not(.admin-dashboard-page) .room-card-photo { height: 160px; }
+body:not(.admin-dashboard-page) .room-card-photo { height: 360px; }
 body:not(.admin-dashboard-page) .room-card-body { padding: 14px; }
 body:not(.admin-dashboard-page) .room-card-title h3 { font-size: 22px; }
 body:not(.admin-dashboard-page) .room-price strong { font-size: 20px; }

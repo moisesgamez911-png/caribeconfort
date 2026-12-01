@@ -62,7 +62,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from caribeconfort.models import (Habitaciones, Servicios,TipoHabitacion, Usuarios, CategoriaGaleria, CategoriaServicio, ImagenGaleria,
 Planes, CaracteristicaPlan, Huespedes, Roles, Pagos, Reservas, Hoteles, ServicioReserva, Acompanante,
-CodigosConvenio, TipoConvenio, ReglaDescuento)
+CodigosConvenio, TipoConvenio, ReglaDescuento, ReservaHabitacion)
 from caribeconfort.models import Resena
 from caribeconfort.templatetags.reparar_texto import reparar_texto
 
@@ -552,6 +552,23 @@ def planes(request):
     for p in planes_qs:
         p.precio_fmt = f"{int(p.precio):,}".replace(",", ".")
         p.url_imagen = _url_imagen_plan(p)
+        habitaciones_disponibles_ahora = 0
+        if p.tipo_habitacion_id:
+            habitaciones_disponibles_ahora = Habitaciones.objects.filter(
+                tipohabitacion_id=p.tipo_habitacion_id,
+                estado='Disponible',
+            ).count()
+        p.planes_disponibles_inventario = (
+            habitaciones_disponibles_ahora
+            // max(1, p.cantidad_habitaciones_incluidas)
+        )
+        p.hay_habitaciones_configuradas = bool(
+            p.tipo_habitacion_id
+            and Habitaciones.objects.filter(
+                tipohabitacion_id=p.tipo_habitacion_id,
+            ).exclude(estado__in=['Bloqueada', 'Fuera-de-servicio']).count()
+            >= p.cantidad_habitaciones_incluidas
+        )
         p.precio_desde = (
             p.tipo_habitacion.tarifa * p.duracion_dias * p.cantidad_habitaciones_incluidas
             if p.modo_precio == 'habitacion' and p.tipo_habitacion_id
@@ -687,7 +704,9 @@ def cancelar_reserva(request, reserva_id):
             ).update(estado_pago='Anulado')
             reserva.estado = 'Cancelada'
             reserva.save(update_fields=['estado'])
-            _liberar_habitacion_si_no_hay_estancia_en_curso(reserva.habitaciones_id)
+            _liberar_habitacion_si_no_hay_estancia_en_curso(
+                reserva.habitaciones_id, reserva.id,
+            )
     except Http404:
         return JsonResponse({'success': False, 'message': 'Reserva no encontrada o no te pertenece.'}, status=404)
     except DatabaseError:
@@ -735,20 +754,29 @@ def cancelar_reserva(request, reserva_id):
     })
 
 
-def _liberar_habitacion_si_no_hay_estancia_en_curso(habitacion_id):
-    if not habitacion_id:
-        return
-    habitacion = Habitaciones.objects.select_for_update().filter(
-        id=habitacion_id,
-    ).first()
-    if not habitacion or habitacion.estado != 'Ocupada':
-        return
-    if not Reservas.objects.filter(
-        habitaciones_id=habitacion_id,
-        estado='En curso',
-    ).exists():
-        habitacion.estado = 'Disponible'
-        habitacion.save(update_fields=['estado'])
+def _liberar_habitacion_si_no_hay_estancia_en_curso(habitacion_id, reserva_id=None):
+    habitaciones_ids = {habitacion_id} if habitacion_id else set()
+    if reserva_id:
+        habitaciones_ids.update(
+            ReservaHabitacion.objects.filter(
+                reserva_id=reserva_id,
+            ).values_list('habitacion_id', flat=True)
+        )
+    for habitacion in Habitaciones.objects.select_for_update().filter(
+        id__in=habitaciones_ids,
+        estado='Ocupada',
+    ):
+        tiene_estancia_directa = Reservas.objects.filter(
+            habitaciones_id=habitacion.id,
+            estado='En curso',
+        ).exists()
+        tiene_estancia_asignada = ReservaHabitacion.objects.filter(
+            habitacion_id=habitacion.id,
+            reserva__estado='En curso',
+        ).exists()
+        if not tiene_estancia_directa and not tiene_estancia_asignada:
+            habitacion.estado = 'Disponible'
+            habitacion.save(update_fields=['estado'])
 
 
 def solicitar_servicio(request):
@@ -1627,14 +1655,21 @@ def finalizar_reservas_vencidas(request=None, enviar_invitaciones=True):
             reserva.estado = 'Finalizada'
             reserva.save(update_fields=['estado'])
             finalizadas += 1
-            _liberar_habitacion_si_no_hay_estancia_en_curso(reserva.habitaciones_id)
+            _liberar_habitacion_si_no_hay_estancia_en_curso(
+                reserva.habitaciones_id, reserva.id,
+            )
 
     habitaciones_con_estancia = Reservas.objects.filter(
         estado='En curso',
         habitaciones_id__isnull=False,
     ).values('habitaciones_id')
+    habitaciones_asignadas_con_estancia = ReservaHabitacion.objects.filter(
+        reserva__estado='En curso',
+    ).values('habitacion_id')
     Habitaciones.objects.filter(estado='Ocupada').exclude(
         id__in=habitaciones_con_estancia,
+    ).exclude(
+        id__in=habitaciones_asignadas_con_estancia,
     ).update(estado='Disponible')
 
     if not enviar_invitaciones:
@@ -1901,29 +1936,91 @@ def _habitaciones_disponibles_tipo(tipo_habitacion_id, entrada, salida, bloquear
         fechasalida__gt=entrada,
     ).values_list('habitaciones_id', flat=True).distinct()
     habitaciones_reservadas = set(reservas_solapadas)
+    habitaciones_reservadas.update(
+        ReservaHabitacion.objects.filter(
+            habitacion_id__in=habitaciones_ids,
+            reserva__estado__in=estados_activos,
+            reserva__fechaentrada__lt=salida,
+            reserva__fechasalida__gt=entrada,
+        ).values_list('habitacion_id', flat=True).distinct()
+    )
 
-    reservas_de_plan = Reservas.objects.filter(
+    reservas_de_plan = list(Reservas.objects.filter(
         tipo_habitacion_solicitado_id=tipo_habitacion_id,
         planes__isnull=False,
         estado__in=estados_activos,
         fechaentrada__lt=salida,
         fechasalida__gt=entrada,
     ).values(
+        'id',
         'habitaciones_id',
         'cantidad_habitaciones',
-    )
-    unidades_de_plan_sin_asignar = sum(
-        max(
-            reserva['cantidad_habitaciones']
-            - int(reserva['habitaciones_id'] in habitaciones_ids),
+    ))
+    unidades_de_plan_sin_asignar = 0
+    for reserva_plan in reservas_de_plan:
+        asignadas_ids = set(ReservaHabitacion.objects.filter(
+            reserva_id=reserva_plan['id'],
+        ).values_list('habitacion_id', flat=True))
+        if reserva_plan['habitaciones_id']:
+            asignadas_ids.add(reserva_plan['habitaciones_id'])
+        unidades_de_plan_sin_asignar += max(
+            reserva_plan['cantidad_habitaciones'] - len(asignadas_ids),
             0,
         )
-        for reserva in reservas_de_plan
-    )
     return max(
         0,
         len(habitaciones_ids) - len(habitaciones_reservadas) - unidades_de_plan_sin_asignar,
     )
+
+
+def _asignar_habitaciones_reserva_plan(reserva):
+    if not reserva.planes_id:
+        return []
+    tipo_habitacion_id = reserva.tipo_habitacion_solicitado_id or reserva.planes.tipo_habitacion_id
+    if not tipo_habitacion_id:
+        raise ValueError('El plan no tiene un tipo de habitación configurado.')
+
+    estados_activos = ['Pendiente', 'Pagada - Por validar', 'Confirmada', 'En curso']
+    habitaciones = list(Habitaciones.objects.select_for_update().filter(
+        tipohabitacion_id=tipo_habitacion_id,
+        estado='Disponible',
+    ).order_by('numero', 'id'))
+    ids_candidatas = {habitacion.id for habitacion in habitaciones}
+    ocupadas_por_reserva = set(Reservas.objects.filter(
+        habitaciones_id__in=ids_candidatas,
+        estado__in=estados_activos,
+        fechaentrada__lt=reserva.fechasalida,
+        fechasalida__gt=reserva.fechaentrada,
+    ).exclude(id=reserva.id).values_list('habitaciones_id', flat=True))
+    ocupadas_por_asignacion = set(ReservaHabitacion.objects.filter(
+        habitacion_id__in=ids_candidatas,
+        reserva__estado__in=estados_activos,
+        reserva__fechaentrada__lt=reserva.fechasalida,
+        reserva__fechasalida__gt=reserva.fechaentrada,
+    ).exclude(reserva_id=reserva.id).values_list('habitacion_id', flat=True))
+    ids_ocupados = ocupadas_por_reserva | ocupadas_por_asignacion
+    habitaciones_libres = [
+        habitacion for habitacion in habitaciones
+        if habitacion.id not in ids_ocupados
+    ]
+    cantidad_requerida = reserva.cantidad_habitaciones or 1
+    if len(habitaciones_libres) < cantidad_requerida:
+        raise ValueError(
+            'No hay suficientes habitaciones disponibles para asignar este plan. '
+            'Actualiza la disponibilidad antes de confirmar el check-in.'
+        )
+
+    seleccionadas = habitaciones_libres[:cantidad_requerida]
+    ReservaHabitacion.objects.bulk_create([
+        ReservaHabitacion(reserva=reserva, habitacion=habitacion)
+        for habitacion in seleccionadas
+    ])
+    reserva.habitaciones = seleccionadas[0]
+    reserva.save(update_fields=['habitaciones'])
+    for habitacion in seleccionadas:
+        habitacion.estado = 'Ocupada'
+        habitacion.save(update_fields=['estado'])
+    return seleccionadas
 
 
 @requiere_login_cliente
@@ -2019,8 +2116,6 @@ def crear_reserva_plan(request):
             plan = Planes.objects.select_for_update().select_related(
                 'tipo_habitacion',
             ).get(id=plan.id, estado=True)
-            if plan.disponibles <= 0:
-                return JsonResponse({'ok': False, 'error': 'Este plan ya no tiene disponibilidad.'}, status=409)
             tipo_habitacion = plan.tipo_habitacion
             cantidad_habitaciones = plan.cantidad_habitaciones_incluidas
             if (salida_fecha - entrada_fecha).days != plan.duracion_dias:
@@ -2108,8 +2203,6 @@ def crear_reserva_plan(request):
                     concepto='Reserva',
                     estado_pago='Pendiente',
                 )
-            plan.disponibles -= 1
-            plan.save(update_fields=['disponibles'])
             if convenio:
                 convenio.estado = 'Usado'
                 convenio.save(update_fields=['estado'])
@@ -2135,23 +2228,58 @@ def disponibilidad_plan(request):
         return JsonResponse({'ok': False, 'error': 'Método no permitido.'}, status=405)
 
     try:
-        tipo_habitacion_id = int(request.GET.get('tipo_id', ''))
+        plan_id = int(request.GET.get('plan_id', ''))
         entrada = date.fromisoformat(request.GET.get('entrada', ''))
         salida = date.fromisoformat(request.GET.get('salida', ''))
     except (TypeError, ValueError):
+        tipo_id_legacy = request.GET.get('tipo_id')
+        if not tipo_id_legacy:
+            return JsonResponse({'ok': False, 'error': 'Indica el tipo y fechas válidas.'}, status=400)
+        try:
+            tipo_habitacion_id = int(tipo_id_legacy)
+            entrada = date.fromisoformat(request.GET.get('entrada', ''))
+            salida = date.fromisoformat(request.GET.get('salida', ''))
+        except (TypeError, ValueError):
+            return JsonResponse({'ok': False, 'error': 'Indica el tipo y fechas válidas.'}, status=400)
+        if (
+            tipo_habitacion_id < 1
+            or entrada < timezone.localdate()
+            or salida <= entrada
+            or not TipoHabitacion.objects.filter(id=tipo_habitacion_id).exists()
+        ):
+            return JsonResponse({'ok': False, 'error': 'Indica el tipo y fechas válidas.'}, status=400)
+        disponibles = _habitaciones_disponibles_tipo(
+            tipo_habitacion_id, entrada, salida,
+        )
+        return JsonResponse({
+            'ok': True,
+            'disponibles': disponibles,
+            'habitaciones_disponibles': disponibles,
+            'planes_disponibles': disponibles,
+            'habitaciones_por_plan': 1,
+        })
+    if plan_id < 1 or entrada < timezone.localdate() or salida <= entrada:
         return JsonResponse({'ok': False, 'error': 'Indica el tipo y fechas válidas.'}, status=400)
-    if tipo_habitacion_id < 1 or entrada < timezone.localdate() or salida <= entrada:
-        return JsonResponse({'ok': False, 'error': 'Indica el tipo y fechas válidas.'}, status=400)
-    if not TipoHabitacion.objects.filter(id=tipo_habitacion_id).exists():
-        return JsonResponse({'ok': False, 'error': 'El tipo de habitación no existe.'}, status=404)
+    plan = Planes.objects.filter(id=plan_id, estado=True).select_related(
+        'tipo_habitacion',
+    ).first()
+    if not plan or not plan.tipo_habitacion_id:
+        return JsonResponse({'ok': False, 'error': 'El plan no tiene un tipo de habitación configurado.'}, status=404)
+    if salida <= entrada or (salida - entrada).days != plan.duracion_dias:
+        return JsonResponse({'ok': False, 'error': 'Las fechas deben coincidir con la duración del plan.'}, status=400)
 
+    habitaciones_disponibles = _habitaciones_disponibles_tipo(
+        plan.tipo_habitacion_id,
+        entrada,
+        salida,
+    )
+    habitaciones_por_plan = max(1, plan.cantidad_habitaciones_incluidas)
     return JsonResponse({
         'ok': True,
-        'disponibles': _habitaciones_disponibles_tipo(
-            tipo_habitacion_id,
-            entrada,
-            salida,
-        ),
+        'disponibles': habitaciones_disponibles,
+        'habitaciones_disponibles': habitaciones_disponibles,
+        'planes_disponibles': habitaciones_disponibles // habitaciones_por_plan,
+        'habitaciones_por_plan': habitaciones_por_plan,
     })
 
 
@@ -2592,6 +2720,8 @@ def checkin_reserva(request, reserva_id):
                             parentesco=parentescos_acompanantes[indice].strip() if indice < len(parentescos_acompanantes) else '',
                         )
 
+                if reserva.planes_id:
+                    _asignar_habitaciones_reserva_plan(reserva)
                 reserva.estado = 'En curso'
                 reserva.save(update_fields=['estado'])
                 if reserva.habitaciones:
@@ -2622,6 +2752,9 @@ def checkin_reserva(request, reserva_id):
             return redirect(destino)
     except Reservas.DoesNotExist:
         messages.error(request, 'Reserva no encontrada.')
+        return redirect(destino)
+    except ValueError as error:
+        messages.error(request, str(error))
         return redirect(destino)
 
     return render(request, 'admini/checkin.html', {'reserva': reserva})
@@ -2736,7 +2869,9 @@ def checkout_reserva(request, reserva_id):
 
         reserva.estado = 'Finalizada'
         reserva.save(update_fields=['estado'])
-        _liberar_habitacion_si_no_hay_estancia_en_curso(reserva.habitaciones_id)
+        _liberar_habitacion_si_no_hay_estancia_en_curso(
+            reserva.habitaciones_id, reserva.id,
+        )
 
     factura_enviada = False
     try:
@@ -3908,7 +4043,6 @@ def tiposhabitacionadmin(request):
                 if precio_str
                 else (plan.precio if plan.pk else Decimal('0.00'))
             )
-            disponibles = int(request.POST.get('disponibles', ''))
             duracion_dias = int(request.POST.get('duracion_dias', ''))
             cantidad_habitaciones_incluidas = int(
                 request.POST.get('cantidad_habitaciones_incluidas', '1')
@@ -3969,7 +4103,6 @@ def tiposhabitacionadmin(request):
             or any(len(caracteristica) > 100 for caracteristica in caracteristicas)
             or precio < (Decimal('0.01') if modo_precio == 'manual' else Decimal('0.00'))
             or precio > Decimal('9999999999.99')
-            or disponibles < 0 or disponibles > 2147483647
             or duracion_dias < 1 or duracion_dias > 365
             or cantidad_habitaciones_incluidas < 1 or cantidad_habitaciones_incluidas > 1000
             or max_adultos < 1 or max_adultos > 100
@@ -4004,7 +4137,6 @@ def tiposhabitacionadmin(request):
         elif not plan.imagen:
             plan.imagen = None
         plan.estado = request.POST.get('estado') == 'on'
-        plan.disponibles = disponibles
         plan.tipo_habitacion = tipo_habitacion
         plan.cantidad_habitaciones_incluidas = cantidad_habitaciones_incluidas
         plan.servicios_cantidades = servicios_cantidades
@@ -4047,6 +4179,7 @@ def tiposhabitacionadmin(request):
     )
     habitaciones_por_tipo = dict(
         Habitaciones.objects.exclude(tipohabitacion_id__isnull=True)
+        .exclude(estado__in=['Bloqueada', 'Fuera-de-servicio'])
         .values('tipohabitacion_id')
         .annotate(total=Count('id'))
         .values_list('tipohabitacion_id', 'total')
@@ -4113,6 +4246,10 @@ def tiposhabitacionadmin(request):
         ).order_by('orden', 'id'))
     for plan in planes_admin:
         plan.url_imagen = _url_imagen_local(plan.imagen)
+        plan.planes_por_inventario = (
+            habitaciones_por_tipo.get(plan.tipo_habitacion_id, 0)
+            // max(1, plan.cantidad_habitaciones_incluidas)
+        )
         firma_plan = None
         if plan.tipo_habitacion_id:
             tipo_plan = plan.tipo_habitacion
@@ -5583,11 +5720,37 @@ def buscar_disponibilidad(request):
     if tipo:
         tipos_qs = tipos_qs.filter(nombre=tipo)
     tipos_qs = list(tipos_qs)
+    for tipo_habitacion in tipos_qs:
+        # Mantener el valor de base de datos para filtros, pero exponer una
+        # etiqueta limpia para todos los textos visibles en la página.
+        tipo_habitacion.nombre_visual = reparar_texto(tipo_habitacion.nombre)
+
+    imagenes_habitaciones_por_tipo = {}
+    for habitacion in Habitaciones.objects.filter(
+        tipohabitacion_id__in=[t.pk for t in tipos_qs],
+    ).exclude(imagen__isnull=True).exclude(imagen='').order_by('id'):
+        url_imagen = _url_imagen_local(habitacion.imagen)
+        if url_imagen:
+            imagenes_habitaciones_por_tipo.setdefault(
+                habitacion.tipohabitacion_id, []
+            ).append(url_imagen)
+
     for t in tipos_qs:
         habs_disponibles = habitaciones_qs.filter(tipohabitacion=t)
         t.cant_disponibles = habs_disponibles.count()
         t.ids_disponibles = list(habs_disponibles.values_list('id', flat=True))
         t.url_imagen = _url_imagen_local(t.imagen)
+        imagenes = []
+        if t.url_imagen:
+            imagenes.append(t.url_imagen)
+        for url_imagen in imagenes_habitaciones_por_tipo.get(t.pk, []):
+            if url_imagen not in imagenes:
+                imagenes.append(url_imagen)
+        if not imagenes:
+            imagenes.append(_url_imagen_estatica('BASO.webp'))
+        t.imagenes_galeria = imagenes
+        t.cant_fotos = len(imagenes)
+        t.url_imagen = imagenes[0]
 
     resenas_por_tipo = {}
     if tipos_qs:
@@ -6346,7 +6509,8 @@ def gestionar_reserva(request, reserva_id):
                 reserva.estado = 'Cancelada'
                 reserva.save(update_fields=['estado'])
                 _liberar_habitacion_si_no_hay_estancia_en_curso(
-                    habitacion.id if habitacion else None
+                    habitacion.id if habitacion else None,
+                    reserva.id,
                 )
     except Exception:
         logger.exception('No se pudo %s la reserva CC-%s.', accion, reserva_id)

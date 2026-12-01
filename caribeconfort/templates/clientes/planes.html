@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% trans "Planes" %} | Caribe Confort</title>
-    <link rel="stylesheet" href="{% static 'css/planes.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/planes.css' %}?v=5">
     <link rel="stylesheet" href="{% static 'css/usuariomenu.css' %}?v=5">
     <link rel="stylesheet" href="{% static 'css/idiomas.css' %}?v=2">
     <link rel="stylesheet" href="{% static 'css/feedback.css' %}?v=1">
@@ -57,23 +57,26 @@
 
     <div class="plans-grid">
         {% for p in planes %}
-            <article class="plan-card{% if forloop.counter == 2 %} plan-card-featured{% endif %}">
+            <article class="plan-card">
                 <div class="plan-image">
                     {% if p.url_imagen %}
                         <img src="{{ p.url_imagen }}" alt="{{ p.nombre }}" loading="lazy" onerror="this.remove()">
                     {% endif %}
-                    {% if p.disponibles <= 0 %}
-                        <span class="plan-badge plan-badge-sold">{% trans "Agotado" %}</span>
-                    {% elif p.disponibles <= 4 %}
-                        <span class="plan-badge plan-badge-low">
-                            <span class="plan-badge-dot" aria-hidden="true"></span>
-                            {% blocktrans with count=p.disponibles %}Últimas {{ count }} reservas{% endblocktrans %}
-                        </span>
-                    {% else %}
-                        <span class="plan-badge plan-badge-available">
-                            {% blocktrans with count=p.disponibles %}{{ count }} reservas disponibles{% endblocktrans %}
-                        </span>
-                    {% endif %}
+                    <span class="plan-badge{% if p.planes_disponibles_inventario == 0 %} plan-badge-sold{% elif p.planes_disponibles_inventario <= 2 %} plan-badge-low{% else %} plan-badge-available{% endif %}"
+                        data-plan-availability="{{ p.id }}"
+                        data-inventory-count="{{ p.planes_disponibles_inventario }}"
+                        data-label-singular="{% trans 'plan disponible' %}"
+                        data-label-plural="{% trans 'planes disponibles' %}"
+                        data-label-zero="{% trans 'planes disponibles para estas fechas' %}"
+                        aria-live="polite">
+                        {% if p.planes_disponibles_inventario == 0 %}
+                            {% trans "Agotado" %}
+                        {% elif p.planes_disponibles_inventario == 1 %}
+                            1 {% trans "plan disponible" %}
+                        {% else %}
+                            {{ p.planes_disponibles_inventario }} {% trans "planes disponibles" %}
+                        {% endif %}
+                    </span>
                 </div>
 
                 <div class="plan-content">
@@ -114,7 +117,7 @@
                                 <small>COP</small>
                             </strong>
                         </div>
-                        {% if p.disponibles > 0 and p.tipo_habitacion_id %}
+                        {% if p.hay_habitaciones_configuradas and p.tipo_habitacion_id %}
                             {% if request.session.usuario_id %}
                                 <button type="button" class="plan-btn btn-abrir-modal-plan"
                                     data-id="{{ p.id }}"
@@ -196,19 +199,6 @@
                 <strong class="m-info-valor" id="txtPlanSalida">--</strong>
             </div>
             <div class="m-info-fila">
-                <label class="m-info-label" for="planTipoHabitacion">{% trans "Tipo de habitación incluido" %}</label>
-                <select id="planTipoHabitacion" class="form-control-modal" required>
-                    <option value="">{% trans "Selecciona un tipo" %}</option>
-                </select>
-            </div>
-            <div class="m-info-fila">
-                <label class="m-info-label" for="planCantidadHabitaciones">{% trans "Habitaciones incluidas en el plan" %}</label>
-                <input type="number" id="planCantidadHabitaciones" class="form-control-modal" min="1" value="1" readonly required>
-                <small class="m-info-valor" id="planDisponibilidadHabitaciones" aria-live="polite">
-                    {% trans "Selecciona tipo y fechas para consultar disponibilidad." %}
-                </small>
-            </div>
-            <div class="m-info-fila">
                 <label class="m-info-label" for="planAdultos"><svg class="icon"><use href="#i-personas"/></svg>{% trans "Adultos" %}</label>
                 <select name="planAdultos" id="planAdultos" class="form-control-modal"></select>
             </div>
@@ -257,7 +247,7 @@
 
 <script src="{% static 'js/bootstrap.bundle.js' %}"></script>
 <script src="{% static 'js/feedback.js' %}?v=1"></script>
-<script src="{% static 'js/planes.js' %}?v=10004"></script>
+<script src="{% static 'js/planes.js' %}?v=10006"></script>
 <script src="{% static 'js/cliente-menu-movil.js' %}?v=1"></script>
 {% include 'inc/client_mobile_nav.html' %}
 </body>

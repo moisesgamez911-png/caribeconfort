@@ -119,9 +119,11 @@
             <input type="hidden" name="accion" value="crear_categoria">
             <div class="adm-field adm-span-2">
                     <label for="nombreCategoriaServicio">Nueva categoría</label>
-                    <input id="nombreCategoriaServicio" name="nombre_categoria" maxlength="50" required>
+                    <div class="fila" style="margin-bottom: 20px;">
+                    <input class="Input"  style="flex: 1 1 400px;" id="nombreCategoriaServicio" name="nombre_categoria" maxlength="50" required>
+                    <button class="adm-button" style="flex: 1 1 auto;" type="submit">Crear categoría</button>
+                    </div>
             </div>
-            <div class="adm-form-actions"><button class="adm-button" type="submit">Crear categoría</button></div>
         </form>
         <div class="adm-table-wrap">
             <table class="adm-table">

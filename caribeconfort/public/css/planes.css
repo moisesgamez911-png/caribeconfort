@@ -249,12 +249,6 @@ html {
     backdrop-filter: blur(7px);
 }
 
-.plan-card-featured .plan-badge {
-    border-color: #C4A462;
-    background: #C4A462;
-    color: #fff;
-}
-
 .plan-badge-low {
     background: rgba(255, 255, 255, .92);
     color: #183D3D;

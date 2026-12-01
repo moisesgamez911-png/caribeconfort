@@ -233,6 +233,27 @@ class Reservas (models.Model):
     class Meta:
         db_table='reservas'
 
+
+class ReservaHabitacion(models.Model):
+    reserva = models.ForeignKey(
+        Reservas,
+        on_delete=models.CASCADE,
+        related_name='habitaciones_asignadas',
+    )
+    habitacion = models.ForeignKey(
+        Habitaciones,
+        on_delete=models.PROTECT,
+        related_name='asignaciones_reserva',
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=('reserva', 'habitacion'),
+                name='uniq_reserva_habitacion_plan',
+            ),
+        ]
+
 class Acompanante(models.Model):
     reserva = models.ForeignKey(Reservas, on_delete=models.CASCADE, related_name='acompanantes')
     nombre_completo = models.CharField(max_length=200)

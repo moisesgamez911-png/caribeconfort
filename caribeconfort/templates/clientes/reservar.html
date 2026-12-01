@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/reservar.css' %}?v=106">
+    <link rel="stylesheet" href="{% static 'css/reservar.css' %}?v=108">
     <link rel="stylesheet" href="{% static 'css/usuariomenu.css' %}?v=5">
     <link rel="stylesheet" href="{% static 'css/cliente-mobile-app.css' %}?v=1">
     <link rel="stylesheet" href="{% static 'css/idiomas.css' %}?v=2">
@@ -68,7 +68,7 @@
             <select id="tipoHabitacion" name="tipo">
                 <option value="" {% if not tipo %}selected{% endif %}>{% trans "Todas" %}</option>
                 {% for t in tipos %}
-                    <option value="{{ t.nombre }}" {% if tipo == t.nombre %}selected{% endif %}>{{ t.nombre|reparar_texto }}</option>
+                    <option value="{{ t.nombre }}" {% if tipo == t.nombre %}selected{% endif %}>{{ t.nombre_visual }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -102,16 +102,14 @@
             <button type="button" class="room-carousel-arrow room-carousel-prev" id="prev" aria-label="{% trans 'Habitación anterior' %}">‹</button>
             <div class="rooms" id="rooms">
                 {% for t in tipos %}
-                    {% cycle 'BASO.webp' 'pexels-bertellifotografia-9056663.webp' as habitacion_imagen silent %}
-                    {% cycle 'pexels-bertellifotografia-12513475.webp' 'pexels-muhammedtarikkahraman-17395984.webp' as habitacion_foto_uno silent %}
-                    {% cycle 'pexels-manuel-aldana-321951004-13893887.webp' 'pexels-quang-nguyen-vinh-222549-14025904.webp' as habitacion_foto_dos silent %}
-                    {% cycle 'pexels-quang-nguyen-vinh-222549-14025907.webp' 'pexels-rebornfilmes-27638193.webp' as habitacion_foto_tres silent %}
-                    {% cycle 'pexels-muhammedtarikkahraman-17395984.webp' 'pexels-bertellifotografia-9056663.webp' as habitacion_foto_cuatro silent %}
                     <article class="room-card" data-tipo="{{ t.nombre }}">
                         <div class="room-card-head">
                             <div class="room-heading">
                                 <p class="room-kicker">{% trans "Caribe Confort · Riohacha" %}</p>
-                                <h2>{% trans "Habitación" %} {{ t.nombre|reparar_texto }}</h2>
+                                <h2>{% trans "Habitación" %} {{ t.nombre_visual }}</h2>
+                                {% if t.total_resenas %}
+                                    <p class="room-rating"><span aria-hidden="true">★</span> {{ t.promedio_resenas|floatformat:1 }} <span class="room-rating-count">· {{ t.total_resenas }} {% trans "Reseñas" %}</span></p>
+                                {% endif %}
                                 <div class="room-availability">
                                     {% if t.cant_disponibles <= 0 %}
                                         <span class="tag tag-agotado">{% trans "Agotado" %}</span>
@@ -127,44 +125,24 @@
                                     <em>{% trans "por noche" %}</em>
                                 </div>
                                 {% if t.cant_disponibles > 0 %}
-                                    <button class="reserve btn-anadir" type="button" data-nombre="{{ t.nombre|reparar_texto }}" data-precio="{{ t.tarifa|unlocalize }}" data-ids="{{ t.ids_disponibles|join:',' }}">{% trans "Añadir" %}</button>
+                                    <button class="reserve btn-anadir" type="button" data-nombre="{{ t.nombre_visual }}" data-precio="{{ t.tarifa|unlocalize }}" data-ids="{{ t.ids_disponibles|join:',' }}">{% trans "Añadir" %}</button>
                                 {% else %}
                                     <button class="reserve" type="button" disabled>{% trans "Agotado" %}</button>
                                 {% endif %}
                             </div>
                         </div>
 
-                        <div class="room-gallery">
-                            <figure class="room-gallery-main">
-                                <button class="room-gallery-image-open" type="button" data-gallery-image aria-label="{% trans 'Ver foto de la habitación' %} {{ t.nombre|reparar_texto }}">
-                                    {% if t.url_imagen %}
-                                        <img src="{{ t.url_imagen }}" alt="{% trans 'Habitación' %} {{ t.nombre|reparar_texto }}" loading="lazy" decoding="async">
-                                    {% else %}
-                                        <img src="{% static 'img/imagenes/' %}{{ habitacion_imagen }}" alt="{% trans 'Habitación' %} {{ t.nombre|reparar_texto }}" loading="lazy" decoding="async">
+                        <div class="room-gallery" data-count="{{ t.cant_fotos }}">
+                            {% for foto in t.imagenes_galeria %}
+                                <figure class="{% if forloop.first %}room-gallery-main{% else %}room-gallery-photo{% endif %}{% if forloop.last %} room-gallery-last{% endif %}">
+                                    <button class="room-gallery-image-open" type="button" data-gallery-image aria-label="{% trans 'Ver foto de la habitación' %} {{ t.nombre_visual }}">
+                                        <img src="{{ foto }}" alt="{% if forloop.first %}{% trans 'Habitación' %}{% else %}{% trans 'Detalle de la habitación' %}{% endif %} {{ t.nombre_visual }}" loading="lazy" decoding="async">
+                                    </button>
+                                    {% if forloop.last and t.cant_fotos > 1 %}
+                                        <button class="room-gallery-more" type="button" data-gallery-open aria-haspopup="dialog">{% trans "Ver todas las fotos" %}</button>
                                     {% endif %}
-                                </button>
-                            </figure>
-                            <figure class="room-gallery-photo">
-                                <button class="room-gallery-image-open" type="button" data-gallery-image aria-label="{% trans 'Ver foto de la habitación' %} {{ t.nombre|reparar_texto }}">
-                                    <img src="{% static 'img/imagenes/' %}{{ habitacion_foto_uno }}" alt="{% trans 'Detalle de la habitación' %}" loading="lazy" decoding="async">
-                                </button>
-                            </figure>
-                            <figure class="room-gallery-photo">
-                                <button class="room-gallery-image-open" type="button" data-gallery-image aria-label="{% trans 'Ver foto de la habitación' %} {{ t.nombre|reparar_texto }}">
-                                    <img src="{% static 'img/imagenes/' %}{{ habitacion_foto_dos }}" alt="{% trans 'Detalle de la habitación' %}" loading="lazy" decoding="async">
-                                </button>
-                            </figure>
-                            <figure class="room-gallery-photo">
-                                <button class="room-gallery-image-open" type="button" data-gallery-image aria-label="{% trans 'Ver foto de la habitación' %} {{ t.nombre|reparar_texto }}">
-                                    <img src="{% static 'img/imagenes/' %}{{ habitacion_foto_tres }}" alt="{% trans 'Detalle de la habitación' %}" loading="lazy" decoding="async">
-                                </button>
-                            </figure>
-                            <figure class="room-gallery-photo room-gallery-last">
-                                <button class="room-gallery-image-open" type="button" data-gallery-image aria-label="{% trans 'Ver foto de la habitación' %} {{ t.nombre|reparar_texto }}">
-                                    <img src="{% static 'img/imagenes/' %}{{ habitacion_foto_cuatro }}" alt="{% trans 'Detalle de la habitación' %}" loading="lazy" decoding="async">
-                                </button>
-                                <button class="room-gallery-more" type="button" data-gallery-open aria-haspopup="dialog">{% trans "Ver todas las fotos" %}</button>
-                            </figure>
+                                </figure>
+                            {% endfor %}
                         </div>
 
                         <div class="room-tabs" role="tablist" aria-label="{% trans 'Información de la habitación' %}">

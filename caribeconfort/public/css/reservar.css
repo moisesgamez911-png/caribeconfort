@@ -2674,6 +2674,16 @@ html[data-theme="dark"] .cc-feedback-actions .cc-feedback-accept {
     grid-row: span 2;
 }
 
+.reservas-page .room-gallery[data-count="1"] .room-gallery-main {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+}
+
+.reservas-page .room-gallery[data-count="2"] .room-gallery-photo {
+    grid-column: span 2;
+    grid-row: span 2;
+}
+
 .reservas-page .room-gallery figure img {
     display: block;
     width: 100%;
@@ -2844,6 +2854,18 @@ html[data-theme="dark"] .cc-feedback-actions .cc-feedback-accept {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-rows: 200px repeat(2, 112px);
         gap: 8px;
+    }
+
+    .reservas-page .room-gallery[data-count="1"] {
+        grid-template-rows: 200px;
+    }
+
+    .reservas-page .room-gallery[data-count="1"] .room-gallery-main {
+        grid-row: auto;
+    }
+
+    .reservas-page .room-gallery[data-count="2"] .room-gallery-photo {
+        grid-row: auto;
     }
 
     .reservas-page .room-gallery-main {
@@ -3223,5 +3245,266 @@ body.gallery-open {
 
     .reservas-page :is(button, .btn, .btn-primary, .btn-secondary, .room-gallery-nav) {
         min-height: 44px;
+    }
+}
+
+/* Tarjetas de habitaciones: presentación tipo ficha de resort */
+@media (min-width: 1280px) {
+    .reservas-page .contenedor-reservas {
+        width: calc(100% - 48px);
+        max-width: 1840px;
+        padding-right: 24px;
+        padding-left: 24px;
+    }
+}
+
+.reservas-page #rooms .room-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 20px 22px 18px;
+    border: 1px solid #e5e8eb;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 8px 28px rgba(23, 40, 41, .055);
+    transform: none;
+}
+
+.reservas-page #rooms .room-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 34px rgba(23, 40, 41, .1);
+}
+
+.reservas-page .room-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 0 0 16px;
+}
+
+.reservas-page .room-heading {
+    min-width: 0;
+}
+
+.reservas-page .room-kicker {
+    margin-bottom: 3px;
+    color: #8a6a27;
+    font-size: 10px;
+    letter-spacing: .12em;
+}
+
+.reservas-page .room-heading h2 {
+    margin: 0;
+    color: #1d2928;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: clamp(18px, 2vw, 22px);
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.reservas-page .room-rating {
+    margin: 5px 0 0;
+    color: #a77e2b;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.reservas-page .room-rating-count {
+    color: #75807e;
+    font-weight: 500;
+}
+
+.reservas-page .room-availability {
+    margin-top: 7px;
+}
+
+.reservas-page .room-availability .tag {
+    position: static;
+    padding: 5px 10px;
+    box-shadow: none;
+    font-size: 10px;
+}
+
+.reservas-page .room-top-actions {
+    flex-shrink: 0;
+    align-items: center;
+    gap: 18px;
+    padding: 0;
+}
+
+.reservas-page .room-top-actions .price {
+    min-width: 0;
+    text-align: right;
+}
+
+.reservas-page .room-top-actions .price strong {
+    display: block;
+    color: #183d3d;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.reservas-page .room-top-actions .price em {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 10px;
+}
+
+.reservas-page .room-top-actions .reserve {
+    min-height: 42px;
+    padding: 10px 20px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.reservas-page .room-gallery {
+    grid-template-rows: repeat(2, clamp(120px, 14vw, 190px));
+    gap: 10px;
+}
+
+.reservas-page .room-gallery figure {
+    border-radius: 12px;
+    background: #edf0ee;
+}
+
+.reservas-page .room-gallery-more {
+    min-height: 0;
+    padding: 8px 11px;
+    border-color: rgba(255, 255, 255, .85);
+    border-radius: 7px;
+    color: #183d3d;
+    font-size: 10px;
+}
+
+.reservas-page .room-tabs {
+    display: flex;
+    justify-content: flex-start;
+    gap: clamp(24px, 5vw, 64px);
+    margin-top: 17px;
+    padding: 0 4px;
+    color: #6f7977;
+}
+
+.reservas-page .room-tabs button {
+    padding: 0 2px 11px;
+    color: #6f7977;
+    font-size: 11px;
+}
+
+.reservas-page .room-tabs .room-tab-active {
+    border-bottom-width: 3px;
+    color: #183d3d;
+}
+
+.reservas-page .room-details {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 24px;
+    padding: 16px 4px 2px;
+}
+
+.reservas-page .room-description .desc {
+    max-width: 720px;
+    color: #687371;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.reservas-page .room-description .amenities {
+    gap: 9px;
+    margin-top: 14px;
+}
+
+.reservas-page .room-description .amenity {
+    padding: 7px 10px;
+    border: 1px solid #e6eae8;
+    border-radius: 999px;
+    background: #f7f9f8;
+    color: #465451;
+    font-size: 10px;
+}
+
+.reservas-page .room-details .breakfast-option label {
+    border-radius: 9px;
+    background: #fbfaf7;
+}
+
+.reservas-page .room-review-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 4px 8px;
+}
+
+.reservas-page .room-review-summary strong {
+    color: #183d3d;
+    font-size: 17px;
+}
+
+.reservas-page .room-review-summary strong span {
+    color: #c39b4c;
+}
+
+.reservas-page .room-review-summary > span {
+    color: #75807e;
+    font-size: 11px;
+}
+
+@media (max-width: 767px) {
+    .reservas-page #rooms .room-card {
+        padding: 16px;
+        border-radius: 15px;
+    }
+
+    .reservas-page .room-card-head {
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .reservas-page .room-top-actions {
+        width: auto;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+    }
+
+    .reservas-page .room-top-actions .price {
+        text-align: right;
+    }
+
+    .reservas-page .room-top-actions .price strong {
+        font-size: 18px;
+    }
+
+    .reservas-page .room-top-actions .reserve {
+        min-height: 40px;
+        padding: 8px 14px;
+    }
+
+    .reservas-page .room-gallery {
+        grid-template-rows: 190px repeat(2, 94px);
+        gap: 7px;
+    }
+
+    .reservas-page .room-gallery[data-count="1"] {
+        grid-template-rows: 210px;
+    }
+
+    .reservas-page .room-tabs {
+        gap: 28px;
+        margin-top: 13px;
+    }
+
+    .reservas-page .room-details {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+        padding-top: 13px;
+    }
+
+    .reservas-page .room-details .breakfast-option label {
+        white-space: normal;
     }
 }

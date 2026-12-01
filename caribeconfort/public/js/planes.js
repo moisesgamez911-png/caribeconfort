@@ -31,14 +31,32 @@ document.addEventListener("DOMContentLoaded", function () {
     const txtPlanSalida = document.getElementById('txtPlanSalida');
     const selectAdultos = document.getElementById('planAdultos');
     const selectNinos = document.getElementById('planNinos');
-    const selectTipoHabitacion = document.getElementById('planTipoHabitacion');
-    const inputCantidadHabitaciones = document.getElementById('planCantidadHabitaciones');
-    const textoDisponibilidad = document.getElementById('planDisponibilidadHabitaciones');
     const txtTotal = document.getElementById('txtTotal');
     const btnConfirmarPlan = document.getElementById('btnConfirmarPlan');
 
     let planActual = null;
     let solicitudDisponibilidad = 0;
+
+    function actualizarIndicadorDisponibilidad(planId, cantidad) {
+        const indicador = Array.from(document.querySelectorAll('[data-plan-availability]'))
+            .find(elemento => elemento.dataset.planAvailability === String(planId));
+        if (!indicador) return;
+
+        const valor = cantidad === null
+            ? Number(indicador.dataset.inventoryCount) || 0
+            : Math.max(0, Number(cantidad) || 0);
+        const singular = indicador.dataset.labelSingular;
+        const plural = indicador.dataset.labelPlural;
+        const cero = indicador.dataset.labelZero;
+
+        indicador.textContent = valor === 0
+            ? `0 ${cero}`
+            : `${valor} ${valor === 1 ? singular : plural}`;
+        indicador.classList.remove('plan-badge-sold', 'plan-badge-low', 'plan-badge-available');
+        indicador.classList.add(
+            valor === 0 ? 'plan-badge-sold' : valor <= 2 ? 'plan-badge-low' : 'plan-badge-available'
+        );
+    }
 
     const modalAlerta = document.getElementById('modalAlertaFecha');
     const btnCerrarAlerta = document.getElementById('btnCerrarAlertaFecha');
@@ -87,22 +105,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 capacidadTipoHabitacion: this.dataset.capacidad,
                 cantidadHabitaciones: parseInt(this.dataset.cantidadHabitaciones) || 1
             };
+            solicitudDisponibilidad++;
+            actualizarIndicadorDisponibilidad(planActual.id, null);
 
             inPlanId.value = planActual.id;
             if (inPlanCodigoConvenio) inPlanCodigoConvenio.value = '';
-            const opcionTipoHabitacion = document.createElement('option');
-            opcionTipoHabitacion.value = planActual.tipoHabitacion;
-            opcionTipoHabitacion.dataset.tarifa = planActual.tarifaTipoHabitacion;
-            opcionTipoHabitacion.dataset.capacidad = planActual.capacidadTipoHabitacion;
-            opcionTipoHabitacion.textContent = `${planActual.nombreTipoHabitacion} · ${planActual.capacidadTipoHabitacion} personas`;
-            selectTipoHabitacion.replaceChildren(opcionTipoHabitacion);
-            selectTipoHabitacion.value = planActual.tipoHabitacion;
-            selectTipoHabitacion.disabled = true;
-            inputCantidadHabitaciones.value = String(planActual.cantidadHabitaciones);
-            inputCantidadHabitaciones.readOnly = true;
-            inputCantidadHabitaciones.removeAttribute('max');
-            delete inputCantidadHabitaciones.dataset.disponibles;
-            textoDisponibilidad.textContent = 'Selecciona tipo y fechas para consultar disponibilidad.';
             
             txtPlanEntrada.value = '';
             txtPlanSalida.textContent = '--';
@@ -131,10 +138,9 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!this.value) {
                 txtPlanSalida.textContent = '--';
                 inPlanSalida.value = '';
+                solicitudDisponibilidad++;
+                if (planActual) actualizarIndicadorDisponibilidad(planActual.id, null);
                 actualizarTotal();
-                consultarDisponibilidad().catch(error => {
-                    textoDisponibilidad.textContent = error.message;
-                });
                 return;
             }
 
@@ -151,9 +157,7 @@ document.addEventListener("DOMContentLoaded", function () {
             
             inPlanEntrada.value = this.value;
             inPlanSalida.value = `${yyyy}-${mm}-${dd}`;
-            consultarDisponibilidad().catch(error => {
-                textoDisponibilidad.textContent = error.message;
-            });
+            consultarDisponibilidad().catch(error => abrirAlertaFecha(error.message));
         });
     }
 
@@ -161,9 +165,8 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!planActual) return;
         let total = planActual.precio;
         if (planActual.modoPrecio === 'habitacion') {
-            const opcionTipo = selectTipoHabitacion.selectedOptions[0];
-            const tarifa = opcionTipo ? Number(opcionTipo.dataset.tarifa) : 0;
-            const cantidad = Number(inputCantidadHabitaciones.value) || 0;
+            const tarifa = Number(planActual.tarifaTipoHabitacion) || 0;
+            const cantidad = Number(planActual.cantidadHabitaciones) || 0;
             total = tarifa * planActual.duracion * cantidad;
         }
         txtTotal.textContent = new Intl.NumberFormat('es-CO', {
@@ -173,19 +176,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function consultarDisponibilidad() {
         const solicitudActual = ++solicitudDisponibilidad;
-        const tipoId = selectTipoHabitacion.value;
         const entrada = inPlanEntrada.value;
         const salida = inPlanSalida.value;
-        if (!tipoId || !entrada || !salida) {
-            delete inputCantidadHabitaciones.dataset.disponibles;
-            inputCantidadHabitaciones.removeAttribute('max');
-            textoDisponibilidad.textContent = 'Selecciona tipo y fechas para consultar disponibilidad.';
-            actualizarTotal();
-            return null;
-        }
+        if (!planActual || !entrada || !salida) return null;
 
-        textoDisponibilidad.textContent = 'Consultando disponibilidad...';
-        const parametros = new URLSearchParams({ tipo_id: tipoId, entrada, salida });
+        const parametros = new URLSearchParams({ plan_id: planActual.id, entrada, salida });
         const respuesta = await fetch(`/api/disponibilidad-plan/?${parametros.toString()}`);
         const datos = await respuesta.json();
         if (!respuesta.ok || !datos.ok) {
@@ -193,27 +188,11 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         if (solicitudActual !== solicitudDisponibilidad) return null;
 
-        const disponibles = Number(datos.disponibles);
-        inputCantidadHabitaciones.dataset.disponibles = String(disponibles);
-        inputCantidadHabitaciones.max = String(disponibles);
-        textoDisponibilidad.textContent = disponibles === 1
-            ? 'Hay 1 habitación disponible para estas fechas.'
-            : `Hay ${disponibles} habitaciones disponibles para estas fechas.`;
-        actualizarTotal();
-        return disponibles;
+        const cantidad = Number(datos.planes_disponibles);
+        actualizarIndicadorDisponibilidad(planActual.id, cantidad);
+        return cantidad;
     }
 
-    if (selectTipoHabitacion) {
-        selectTipoHabitacion.addEventListener('change', function() {
-            actualizarTotal();
-            consultarDisponibilidad().catch(error => {
-                textoDisponibilidad.textContent = error.message;
-            });
-        });
-    }
-    if (inputCantidadHabitaciones) {
-        inputCantidadHabitaciones.addEventListener('input', actualizarTotal);
-    }
     if (selectAdultos) selectAdultos.addEventListener('change', actualizarTotal);
     if (selectNinos) selectNinos.addEventListener('change', actualizarTotal);
 
@@ -248,47 +227,37 @@ document.addEventListener("DOMContentLoaded", function () {
                 inPlanSalida.value = `${yyyy}-${mm}-${dd}`;
             }
 
-            if (!selectTipoHabitacion.value) {
-                abrirAlertaFecha('Selecciona el tipo de habitación para continuar.');
+            if (!planActual || !planActual.tipoHabitacion) {
+                abrirAlertaFecha('Este plan no tiene un tipo de habitación configurado.');
                 return;
             }
-            const cantidadHabitaciones = Number(inputCantidadHabitaciones.value);
+            const cantidadHabitaciones = Number(planActual.cantidadHabitaciones);
             if (!Number.isInteger(cantidadHabitaciones) || cantidadHabitaciones < 1) {
-                abrirAlertaFecha('Indica una cantidad válida de habitaciones.');
+                abrirAlertaFecha('La composición de habitaciones del plan no es válida.');
                 return;
             }
-            const tipoSeleccionado = selectTipoHabitacion.selectedOptions[0];
             const huespedes = Number(selectAdultos.value) + Number(selectNinos.value);
-            if (huespedes > Number(tipoSeleccionado.dataset.capacidad) * cantidadHabitaciones) {
+            if (huespedes > Number(planActual.capacidadTipoHabitacion) * cantidadHabitaciones) {
                 abrirAlertaFecha('La cantidad de habitaciones no tiene capacidad para todos los huéspedes.');
                 return;
             }
             const textoOriginal = this.innerHTML;
-            if (
-                cantidadHabitaciones !== planActual.cantidadHabitaciones
-                || selectTipoHabitacion.value !== planActual.tipoHabitacion
-            ) {
-                abrirAlertaFecha('La composición de habitaciones está definida por el plan. Contacta al hotel si necesitas un cambio logístico.');
-                return;
-            }
             this.disabled = true;
-            let disponibles;
+            let planesDisponibles;
             try {
-                disponibles = await consultarDisponibilidad();
+                planesDisponibles = await consultarDisponibilidad();
             } catch (error) {
                 abrirAlertaFecha(error.message || 'No se pudo consultar la disponibilidad.');
                 this.disabled = false;
                 return;
             }
-            if (disponibles === null) {
+            if (planesDisponibles === null) {
                 abrirAlertaFecha('La disponibilidad cambió. Vuelve a consultar las fechas y el tipo de habitación.');
                 this.disabled = false;
                 return;
             }
-            if (cantidadHabitaciones > disponibles) {
-                abrirAlertaFecha(disponibles === 0
-                    ? 'No hay habitaciones de ese tipo disponibles para las fechas elegidas.'
-                    : `Solo hay ${disponibles} habitaciones disponibles para las fechas elegidas.`);
+            if (planesDisponibles < 1) {
+                abrirAlertaFecha('No hay suficientes habitaciones disponibles para este plan en las fechas elegidas.');
                 this.disabled = false;
                 return;
             }
@@ -304,7 +273,7 @@ document.addEventListener("DOMContentLoaded", function () {
             formData.append('salida', inPlanSalida.value);
             formData.append('adultos', inPlanAdultos.value);
             formData.append('ninos', inPlanNinos.value);
-            formData.append('tipo_habitacion', selectTipoHabitacion.value);
+            formData.append('tipo_habitacion', planActual.tipoHabitacion);
             formData.append('cantidad_habitaciones', String(cantidadHabitaciones));
             if (inPlanCodigoConvenio && inPlanCodigoConvenio.value.trim()) {
                 formData.append('codigo_convenio', inPlanCodigoConvenio.value.trim());

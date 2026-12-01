@@ -69,14 +69,14 @@
             <div class="adm-card-heading"><div><h2>{% trans "Tipos de planes registrados" %}</h2><p>{{ planes_admin|length }} {% trans "tipos de planes." %}</p></div><button class="adm-button" type="button" id="abrirTipoPlan">+ {% trans "Crear tipo de plan" %}</button></div>
             <div class="adm-table-wrap">
                 <table class="adm-table">
-                    <thead><tr><th>{% trans "Nombre" %}</th><th>{% trans "Precio" %}</th><th>{% trans "Duración" %}</th><th>{% trans "Disponibles" %}</th><th>{% trans "Estado" %}</th><th>{% trans "Acciones" %}</th></tr></thead>
+                    <thead><tr><th>{% trans "Nombre" %}</th><th>{% trans "Precio" %}</th><th>{% trans "Duración" %}</th><th>{% trans "Planes posibles" %}</th><th>{% trans "Estado" %}</th><th>{% trans "Acciones" %}</th></tr></thead>
                     <tbody>
                         {% for plan in planes_admin %}
                         <tr>
                             <td><strong>{{ plan.nombre|reparar_texto }}</strong><small class="adm-table-subtext">{{ plan.descripcion|default:"—"|reparar_texto }}</small></td>
                             <td>{% if plan.modo_precio == 'habitacion' %}{% trans "Automático" %}{% else %}${{ plan.precio|precio:2 }}{% endif %}<small class="adm-table-subtext">{% if plan.modo_precio == 'habitacion' %}{% trans "Según habitación, días y cantidad" %}{% else %}{% trans "Precio manual fijo" %}{% endif %}</small></td>
                             <td>{{ plan.duracion_dias }} {% trans "días" %}</td>
-                            <td>{{ plan.disponibles }}</td>
+                            <td>{{ plan.planes_por_inventario }}<small class="adm-table-subtext">{% trans "Según habitaciones no bloqueadas del tipo" %}</small></td>
                             <td>{% if plan.estado %}{% trans "Activo" %}{% else %}{% trans "Inactivo" %}{% endif %}</td>
                             <td>
                                 <div class="adm-row-actions">
