@@ -16,23 +16,28 @@ def publicar_galeria(apps, schema_editor):
     ImagenGaleria = apps.get_model('caribeconfort', 'ImagenGaleria')
     db = schema_editor.connection.alias
 
-    categoria, _ = CategoriaGaleria.objects.using(db).get_or_create(
+    categoria = CategoriaGaleria.objects.using(db).filter(
         nombre='Galer\u00eda',
-        defaults={'icono': 'imagen', 'orden': 4, 'estado': True},
-    )
+    ).order_by('id').first()
+    if categoria is None:
+        categoria = CategoriaGaleria.objects.using(db).create(
+            nombre='Galer\u00eda',
+            icono='imagen',
+            orden=4,
+            estado=True,
+        )
     categoria.estado = True
     categoria.save(using=db, update_fields=['estado'])
 
     for titulo, ruta, orden in IMAGENES_GALERIA:
-        imagen, _ = ImagenGaleria.objects.using(db).get_or_create(
+        imagen = ImagenGaleria.objects.using(db).filter(
             imagen=ruta,
-            defaults={
-                'categoria_id': categoria.pk,
-                'titulo': titulo,
-                'seccion': 'galeria',
-                'estado': True,
-            },
-        )
+        ).order_by('id').first()
+        if imagen is None:
+            imagen = ImagenGaleria(
+                categoria_id=categoria.pk,
+                imagen=ruta,
+            )
         imagen.categoria_id = categoria.pk
         imagen.titulo = titulo
         imagen.seccion = 'galeria'

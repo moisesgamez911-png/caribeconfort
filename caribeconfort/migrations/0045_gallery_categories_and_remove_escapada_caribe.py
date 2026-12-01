@@ -1,5 +1,7 @@
 """Populate the public gallery with project photos and remove one starter plan."""
 
+import unicodedata
+
 from django.db import migrations
 
 
@@ -51,6 +53,41 @@ CATEGORIAS = (
 )
 
 
+def normalizar_nombre(texto):
+    texto = str(texto or '').strip().casefold()
+    return ''.join(
+        caracter
+        for caracter in unicodedata.normalize('NFKD', texto)
+        if not unicodedata.combining(caracter)
+    )
+
+
+def obtener_categoria(CategoriaGaleria, db, nombre, icono, orden):
+    categoria = CategoriaGaleria.objects.using(db).filter(
+        nombre=nombre,
+    ).order_by('id').first()
+    if categoria is None:
+        categoria = CategoriaGaleria.objects.using(db).create(
+            nombre=nombre,
+            icono=icono,
+            orden=orden,
+            estado=True,
+        )
+    return categoria
+
+
+def obtener_imagen(ImagenGaleria, db, archivo, categoria_id):
+    imagen = ImagenGaleria.objects.using(db).filter(
+        imagen=archivo,
+    ).order_by('id').first()
+    if imagen is None:
+        imagen = ImagenGaleria(
+            imagen=archivo,
+            categoria_id=categoria_id,
+        )
+    return imagen
+
+
 def actualizar_catalogo(apps, schema_editor):
     Planes = apps.get_model('caribeconfort', 'Planes')
     Reservas = apps.get_model('caribeconfort', 'Reservas')
@@ -70,9 +107,12 @@ def actualizar_catalogo(apps, schema_editor):
 
     categorias = {}
     for nombre, icono, orden in CATEGORIAS:
-        categoria, _ = CategoriaGaleria.objects.using(db).get_or_create(
-            nombre=nombre,
-            defaults={'icono': icono, 'orden': orden, 'estado': True},
+        categoria = obtener_categoria(
+            CategoriaGaleria,
+            db,
+            nombre,
+            icono,
+            orden,
         )
         categoria.icono = icono
         categoria.orden = orden
@@ -83,7 +123,7 @@ def actualizar_catalogo(apps, schema_editor):
     # Existing records with the generic "Galería" label receive a neutral
     # category; the known seeded photos below then receive their precise labels.
     for categoria in CategoriaGaleria.objects.using(db).all():
-        if categoria.nombre.strip().casefold() == 'galería'.casefold():
+        if normalizar_nombre(categoria.nombre) == 'galeria':
             ImagenGaleria.objects.using(db).filter(categoria_id=categoria.pk).update(
                 categoria_id=categorias['Hotel'].pk,
             )
@@ -91,14 +131,11 @@ def actualizar_catalogo(apps, schema_editor):
             categoria.save(using=db, update_fields=['estado'])
 
     for categoria_nombre, archivo in FOTOS_SUBIDAS:
-        imagen, _ = ImagenGaleria.objects.using(db).get_or_create(
-            imagen=archivo,
-            defaults={
-                'categoria_id': categorias[categoria_nombre].pk,
-                'titulo': '',
-                'seccion': 'galeria',
-                'estado': True,
-            },
+        imagen = obtener_imagen(
+            ImagenGaleria,
+            db,
+            archivo,
+            categorias[categoria_nombre].pk,
         )
         imagen.categoria_id = categorias[categoria_nombre].pk
         imagen.titulo = ''
@@ -107,14 +144,11 @@ def actualizar_catalogo(apps, schema_editor):
         imagen.save(using=db, update_fields=['categoria', 'titulo', 'seccion', 'estado'])
 
     for categoria_nombre, archivo in FOTOS:
-        imagen, _ = ImagenGaleria.objects.using(db).get_or_create(
-            imagen=archivo,
-            defaults={
-                'categoria_id': categorias[categoria_nombre].pk,
-                'titulo': '',
-                'seccion': 'galeria',
-                'estado': True,
-            },
+        imagen = obtener_imagen(
+            ImagenGaleria,
+            db,
+            archivo,
+            categorias[categoria_nombre].pk,
         )
         imagen.categoria_id = categorias[categoria_nombre].pk
         imagen.titulo = ''
