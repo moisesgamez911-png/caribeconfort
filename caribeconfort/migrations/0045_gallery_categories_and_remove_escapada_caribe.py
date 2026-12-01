@@ -141,7 +141,7 @@ def actualizar_catalogo(apps, schema_editor):
         imagen.titulo = ''
         imagen.seccion = 'galeria'
         imagen.estado = True
-        imagen.save(using=db, update_fields=['categoria', 'titulo', 'seccion', 'estado'])
+        imagen.save(using=db)
 
     for categoria_nombre, archivo in FOTOS:
         imagen = obtener_imagen(
@@ -154,7 +154,7 @@ def actualizar_catalogo(apps, schema_editor):
         imagen.titulo = ''
         imagen.seccion = 'galeria'
         imagen.estado = True
-        imagen.save(using=db, update_fields=['categoria', 'titulo', 'seccion', 'estado'])
+        imagen.save(using=db)
 
 
 class Migration(migrations.Migration):

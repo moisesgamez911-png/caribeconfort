@@ -42,7 +42,9 @@ def publicar_galeria(apps, schema_editor):
         imagen.titulo = titulo
         imagen.seccion = 'galeria'
         imagen.estado = True
-        imagen.save(using=db, update_fields=['categoria', 'titulo', 'seccion', 'estado'])
+        # The record may have just been constructed above and have no primary
+        # key yet; a full save handles both inserts and updates safely.
+        imagen.save(using=db)
 
 
 class Migration(migrations.Migration):
