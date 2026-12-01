@@ -3228,6 +3228,150 @@ body.gallery-open {
     text-align: center;
 }
 
+/* El visor individual usa el mismo lightbox de pantalla completa de Galería. */
+.reservas-page .room-gallery-modal.is-single {
+    padding: 48px 80px;
+    background: rgba(10, 23, 23, .95);
+    backdrop-filter: blur(7px);
+}
+
+.reservas-page .room-gallery-modal.is-single .room-gallery-dialog {
+    display: flex;
+    width: 100%;
+    max-width: none;
+    max-height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    overflow: visible;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.reservas-page .room-gallery-modal.is-single .room-gallery-dialog-header {
+    display: contents;
+}
+
+.reservas-page .room-gallery-modal.is-single .room-gallery-dialog-header h2 {
+    display: none;
+}
+
+.reservas-page .room-gallery-modal.is-single .room-gallery-close {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 2;
+    width: 43px;
+    height: 43px;
+    border: 1px solid rgba(255, 255, 255, .25);
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+    font-size: 27px;
+}
+
+.reservas-page .room-gallery-modal.is-single .room-gallery-modal-grid {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    align-items: center;
+    justify-content: center;
+}
+
+.reservas-page .room-gallery-modal.is-single .room-gallery-modal-photo {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 76vh;
+    overflow: visible;
+    border-radius: 8px;
+    background: transparent;
+    cursor: default;
+}
+
+.reservas-page .room-gallery-modal.is-single .room-gallery-modal-photo img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(100%, 1100px);
+    max-height: 76vh;
+    border-radius: 8px;
+    object-fit: contain;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .6);
+}
+
+.reservas-page .room-gallery-caption {
+    display: none;
+}
+
+.reservas-page .room-gallery-modal.is-single .room-gallery-caption {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: #fff;
+    text-align: center;
+}
+
+.reservas-page .room-gallery-caption strong {
+    color: #E3C47D;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.reservas-page .room-gallery-caption span {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.reservas-page .room-gallery-caption .room-gallery-position {
+    color: rgba(255, 255, 255, .7);
+    font-size: 10px;
+    font-style: normal;
+}
+
+.reservas-page .room-gallery-modal.is-single .room-gallery-navigation {
+    display: contents;
+}
+
+.reservas-page .room-gallery-modal.is-single .room-gallery-navigation > span {
+    display: none;
+}
+
+.reservas-page .room-gallery-modal.is-single .room-gallery-nav {
+    position: fixed;
+    top: 50%;
+    z-index: 2;
+    width: 43px;
+    height: 43px;
+    transform: translateY(-50%);
+    border-color: rgba(255, 255, 255, .25);
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+    font-size: 30px;
+}
+
+.reservas-page .room-gallery-modal.is-single #roomGalleryPrev { left: 24px; }
+.reservas-page .room-gallery-modal.is-single #roomGalleryNext { right: 24px; }
+
+@media (max-width: 700px) {
+    .reservas-page .room-gallery-modal.is-single {
+        padding: 56px 52px;
+    }
+
+    .reservas-page .room-gallery-modal.is-single .room-gallery-modal-photo img {
+        max-height: 72vh;
+    }
+
+    .reservas-page .room-gallery-modal.is-single .room-gallery-close { top: 12px; right: 12px; }
+    .reservas-page .room-gallery-modal.is-single #roomGalleryPrev { left: 8px; }
+    .reservas-page .room-gallery-modal.is-single #roomGalleryNext { right: 8px; }
+}
+
 @media (max-width: 600px) {
     .reservas-page .room-gallery-modal-grid.is-single .room-gallery-modal-photo {
         height: clamp(260px, 58vh, 500px);

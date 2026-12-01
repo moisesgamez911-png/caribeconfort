@@ -422,6 +422,8 @@ document.addEventListener("DOMContentLoaded", function() {
     const galleryPrev = document.getElementById("roomGalleryPrev");
     const galleryNext = document.getElementById("roomGalleryNext");
     const galleryPosition = document.getElementById("roomGalleryPosition");
+    const galleryCaptionTitle = document.getElementById("roomGalleryCaptionTitle");
+    const galleryCaptionPosition = document.getElementById("roomGalleryCaptionPosition");
     let galleryTrigger = null;
     let galleryIndex = 0;
 
@@ -445,7 +447,10 @@ document.addEventListener("DOMContentLoaded", function() {
         photos.forEach(function(photo, photoIndex) {
             photo.hidden = photoIndex !== galleryIndex;
         });
+        const imageAlt = photos[galleryIndex].querySelector("img")?.alt || galleryTitle.textContent;
+        if (galleryCaptionTitle) galleryCaptionTitle.textContent = galleryTitle.textContent || imageAlt;
         if (galleryPosition) galleryPosition.textContent = `${galleryIndex + 1} / ${photos.length}`;
+        if (galleryCaptionPosition) galleryCaptionPosition.textContent = `${galleryIndex + 1} / ${photos.length}`;
     }
 
     function openGallery(roomCard, trigger, selectedIndex) {
