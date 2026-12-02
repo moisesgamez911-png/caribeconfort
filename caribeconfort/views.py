@@ -2113,10 +2113,18 @@ def crear_reserva_plan(request):
     
     try:
         with transaction.atomic():
-            plan = Planes.objects.select_for_update().select_related(
-                'tipo_habitacion',
-            ).get(id=plan.id, estado=True)
-            tipo_habitacion = plan.tipo_habitacion
+            # No mezclar el bloqueo del plan con el JOIN a tipo_habitacion:
+            # es una FK nullable y PostgreSQL no permite hacer FOR UPDATE
+            # sobre el lado nullable de un outer join.
+            plan = Planes.objects.select_for_update().get(
+                id=plan.id,
+                estado=True,
+            )
+            tipo_habitacion = None
+            if plan.tipo_habitacion_id:
+                tipo_habitacion = TipoHabitacion.objects.select_for_update().filter(
+                    id=plan.tipo_habitacion_id,
+                ).first()
             cantidad_habitaciones = plan.cantidad_habitaciones_incluidas
             if (salida_fecha - entrada_fecha).days != plan.duracion_dias:
                 return JsonResponse({
