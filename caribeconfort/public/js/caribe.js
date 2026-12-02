@@ -342,34 +342,34 @@ const observador = new IntersectionObserver((entradas) => {
 document.querySelectorAll('.animar-izquierda, .animar-derecha')
     .forEach(el => observador.observe(el));
 
-const track = document.getElementById('galeriaTrack');
-const btnPrev = document.getElementById('btnPrev');
-const btnNext = document.getElementById('btnNext');
-
-if (track && btnPrev && btnNext) {
-    const paso = 340;   // ancho de cada tarjeta + gap
-
-    btnNext.addEventListener('click', () => {
-        track.scrollBy({ left: paso, behavior: 'smooth' });
-    });
-
-    btnPrev.addEventListener('click', () => {
-        track.scrollBy({ left: -paso, behavior: 'smooth' });
-    });
-}
-
 /* --- Galería horizontal + Lightbox --- */
 (function () {
     const track  = document.getElementById('galeriaTrack');
-    const btnPrev = document.getElementById('btnPrev');
-    const btnNext = document.getElementById('btnNext');
+    const controls = document.getElementById('galleryControls');
+    const btnPrev = document.getElementById('btnGaleriaAnterior');
+    const btnNext = document.getElementById('btnGaleriaSiguiente');
     const imagenes = track ? track.querySelectorAll('.galeria-item img') : [];
 
-    // Flechas del carrusel
-    if (track && btnPrev && btnNext) {
-        const paso = 340;
-        btnNext.addEventListener('click', () => track.scrollBy({ left: paso, behavior: 'smooth' }));
-        btnPrev.addEventListener('click', () => track.scrollBy({ left: -paso, behavior: 'smooth' }));
+    if (track && controls && btnPrev && btnNext) {
+        const actualizarControles = () => {
+            const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+            controls.hidden = maxScroll <= 2;
+            btnPrev.disabled = track.scrollLeft <= 2;
+            btnNext.disabled = track.scrollLeft >= maxScroll - 2;
+        };
+        const desplazar = (direccion) => {
+            const tarjeta = track.querySelector('.galeria-item');
+            const estilos = getComputedStyle(track);
+            const espacio = Number.parseFloat(estilos.columnGap || estilos.gap) || 0;
+            const paso = tarjeta ? tarjeta.getBoundingClientRect().width + espacio : track.clientWidth * .8;
+            track.scrollBy({ left: paso * direccion, behavior: 'smooth' });
+        };
+
+        btnPrev.addEventListener('click', () => desplazar(-1));
+        btnNext.addEventListener('click', () => desplazar(1));
+        track.addEventListener('scroll', actualizarControles, { passive: true });
+        window.addEventListener('resize', actualizarControles);
+        actualizarControles();
     }
 
     // Lightbox

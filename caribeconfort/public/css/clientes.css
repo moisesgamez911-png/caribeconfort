@@ -516,13 +516,24 @@
     color: #fff;
 }
 
+.gallery-control:disabled {
+    cursor: default;
+    opacity: .42;
+}
+
+.gallery-controls[hidden] {
+    display: none;
+}
+
 .galeria-track {
     display: grid;
-    grid-auto-columns: calc((100% - 60px) / 4);
+    grid-auto-columns: 78%;
     grid-auto-flow: column;
-    gap: 20px;
+    gap: 24px;
     overflow-x: auto;
     scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
 }
 
@@ -531,10 +542,14 @@
 }
 
 .galeria-item {
-    height: 220px;
+    position: relative;
+    aspect-ratio: 2.05 / 1;
     overflow: hidden;
-    border-radius: 15px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+    border: 1px solid #202729;
+    border-radius: 12px;
+    background: #1c2527;
+    box-shadow: 0 22px 34px rgba(14, 22, 24, .28), 0 5px 12px rgba(14, 22, 24, .16);
+    scroll-snap-align: start;
 }
 
 .galeria-item img {
@@ -542,8 +557,18 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    border-radius: inherit;
     cursor: pointer;
     transition: transform .3s ease;
+}
+
+.galeria-item::after {
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: inherit;
+    content: "";
+    pointer-events: none;
 }
 
 .galeria-item:hover img {
@@ -1181,12 +1206,12 @@
     }
 
     .galeria-track {
-        grid-auto-columns: 82%;
+        grid-auto-columns: 86%;
         gap: 14px;
     }
 
     .galeria-item {
-        height: 210px;
+        aspect-ratio: 1.55 / 1;
     }
 
     .reviews-heading {

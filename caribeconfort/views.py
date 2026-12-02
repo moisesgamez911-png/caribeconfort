@@ -54,6 +54,7 @@ from caribeconfort.image_optimization import (
     guardar_variante_webp as _crear_variante_webp,
     ruta_variante_webp as _ruta_variante_webp,
 )
+from caribeconfort.validaciones import nombre_persona_valido
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -3442,10 +3443,10 @@ def usuariosadmin(request):
             confirmar_contrasena = request.POST.get('confirmar_contrasena', '')
 
             errores = []
-            if not nombre or len(nombre) > 100:
-                errores.append('Ingresa un nombre de hasta 100 caracteres.')
-            if not apellido or len(apellido) > 100:
-                errores.append('Ingresa un apellido de hasta 100 caracteres.')
+            if not nombre or len(nombre) > 100 or not nombre_persona_valido(nombre):
+                errores.append('Ingresa un nombre válido, con letras y hasta 100 caracteres.')
+            if not apellido or len(apellido) > 100 or not nombre_persona_valido(apellido):
+                errores.append('Ingresa un apellido válido, con letras y hasta 100 caracteres.')
             try:
                 validate_email(correo)
             except ValidationError:
@@ -3577,10 +3578,10 @@ def usuariosadmin(request):
             rol_id = request.POST.get('rol_id', '').strip()
 
             errores = {}
-            if not nombre or len(nombre) > 100:
-                errores['nombre'] = 'Ingresa un nombre de hasta 100 caracteres.'
-            if not apellido or len(apellido) > 100:
-                errores['apellido'] = 'Ingresa un apellido de hasta 100 caracteres.'
+            if not nombre or len(nombre) > 100 or not nombre_persona_valido(nombre):
+                errores['nombre'] = 'Ingresa un nombre válido, con letras y hasta 100 caracteres.'
+            if not apellido or len(apellido) > 100 or not nombre_persona_valido(apellido):
+                errores['apellido'] = 'Ingresa un apellido válido, con letras y hasta 100 caracteres.'
             try:
                 validate_email(correo)
             except ValidationError:
@@ -5884,7 +5885,11 @@ def registrarcliente(request):
 
         errores = []
         if not nombre:       errores.append('El nombre es obligatorio.')
+        elif len(nombre) > 100 or not nombre_persona_valido(nombre):
+            errores.append('Escribe un nombre válido usando letras, espacios, apóstrofos o guiones.')
         if not apellido:     errores.append('El apellido es obligatorio.')
+        elif len(apellido) > 100 or not nombre_persona_valido(apellido):
+            errores.append('Escribe un apellido válido usando letras, espacios, apóstrofos o guiones.')
         if not correo:       errores.append('El correo es obligatorio.')
         if not telefono:     errores.append('El teléfono es obligatorio.')
         if not tipo_doc:     errores.append('Selecciona el tipo de documento.')
@@ -5949,6 +5954,11 @@ def confirmar_codigo(request):
 
     pendiente = request.session.get('registro_pendiente')
     if not pendiente:
+        return redirect('/registrarcliente')
+
+    if not nombre_persona_valido(pendiente.get('nombre')) or not nombre_persona_valido(pendiente.get('apellido')):
+        del request.session['registro_pendiente']
+        messages.error(request, 'El nombre o apellido no parece válido. Inicia el registro nuevamente con tu nombre real.')
         return redirect('/registrarcliente')
 
     codigo_ingresado = request.POST.get('codigo', '').strip()
@@ -7014,6 +7024,9 @@ def registrar_huesped_recepcion(request):
         'identificacion', 'nombres', 'apellidos', 'telefono', 'direccion', 'nacionalidad',
     )):
         messages.error(request, 'Completa todos los datos obligatorios del huésped.')
+        return redirect('/recepcion')
+    if not nombre_persona_valido(datos['nombres']) or not nombre_persona_valido(datos['apellidos']):
+        messages.error(request, 'Escribe un nombre y apellido válidos, usando letras, espacios, apóstrofos o guiones.')
         return redirect('/recepcion')
     limites = {
         'identificacion': 50, 'nombres': 100, 'apellidos': 100,

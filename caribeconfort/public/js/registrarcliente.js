@@ -27,9 +27,23 @@
             const pass2      = form.querySelector("[name='password2']").value;
 
             const errores = [];
+            const nombreValido = (valor) => {
+                const normalizado = valor.normalize("NFC").trim().replace(/\s+/gu, " ");
+                if (!/^[\p{L}\p{M}]+(?:[ '\u2019\u02bc\-\u2010\u2011\u00b7][\p{L}\p{M}]+)*$/u.test(normalizado)) return false;
+                const letras = Array.from(normalizado.matchAll(/[\p{L}]/gu), (coincidencia) => coincidencia[0].toLocaleLowerCase());
+                if (letras.length < 2 || /(.)\1{3,}/u.test(letras.join(""))) return false;
+                if (letras.length >= 10) {
+                    const frecuencias = new Map();
+                    letras.forEach((letra) => frecuencias.set(letra, (frecuencias.get(letra) || 0) + 1));
+                    if (Math.max(...frecuencias.values()) / letras.length > 0.7) return false;
+                }
+                return true;
+            };
 
-            if (!nombre)     errores.push("El nombre es obligatorio.");
-            if (!apellido)   errores.push("El apellido es obligatorio.");
+            if (!nombre) errores.push("El nombre es obligatorio.");
+            else if (!nombreValido(nombre)) errores.push("Escribe un nombre válido usando letras, espacios, apóstrofos o guiones.");
+            if (!apellido) errores.push("El apellido es obligatorio.");
+            else if (!nombreValido(apellido)) errores.push("Escribe un apellido válido usando letras, espacios, apóstrofos o guiones.");
             if (!correo)     errores.push("El correo es obligatorio.");
             if (!telefono)   errores.push("El teléfono es obligatorio.");
             if (!tipoDoc)    errores.push("Selecciona el tipo de documento.");

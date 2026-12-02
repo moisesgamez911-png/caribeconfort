@@ -77,14 +77,14 @@
                                 <svg class="login-input-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                                 </svg>
-                                <input type="text" name="nombre" autocomplete="given-name" aria-label="{% trans 'Nombre' %}"
+                                <input type="text" name="nombre" maxlength="100" autocomplete="given-name" aria-label="{% trans 'Nombre' %}"
                                        placeholder="{% trans 'Nombre' %}" required value="{{ datos.nombre|default:'' }}">
                             </label>
                             <label class="login-input-wrap registration-field">
                                 <svg class="login-input-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                                 </svg>
-                                <input type="text" name="apellido" autocomplete="family-name" aria-label="{% trans 'Apellido' %}"
+                                <input type="text" name="apellido" maxlength="100" autocomplete="family-name" aria-label="{% trans 'Apellido' %}"
                                        placeholder="{% trans 'Apellido' %}" required value="{{ datos.apellido|default:'' }}">
                             </label>
                         </div>
@@ -213,6 +213,6 @@
     </div>
 
     <script src="{% static 'js/feedback.js' %}?v=1"></script>
-    <script src="{% static 'js/registrarcliente.js' %}?v=3"></script>
+    <script src="{% static 'js/registrarcliente.js' %}?v=4"></script>
 </body>
 </html>
