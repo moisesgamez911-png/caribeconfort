@@ -7,11 +7,11 @@
     <title>Usuarios | Caribe Confort</title>
     <link rel="stylesheet" href="{% static 'css/barra-encabezado.css' %}?v=107">
     <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
-    <link rel="stylesheet" href="{% static 'css/administrador/modulos.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'css/administrador/modulos.css' %}?v=6">
     <link rel="stylesheet" href="{% static 'css/feedback.css' %}?v=1">
     <link rel="stylesheet" href="{% static 'css/admin-panel-shell.css' %}?v=13">
 </head>
-<body>
+<body class="admin-users-page">
 {% include 'inc/admin_header.html' %}
 {% include 'inc/admin_nav.html' %}
 
@@ -49,14 +49,21 @@
         <button type="button" class="user-tab" id="tabPersonal" role="tab" data-user-tab="personal" aria-controls="panelPersonal" aria-selected="false">Personal</button>
     </div>
     <section class="adm-card user-panel" id="panelClientes" role="tabpanel" aria-labelledby="tabClientes" data-user-panel="clientes">
-        <div class="adm-card-heading"><div><h2>Clientes</h2><p>{{ clientes.paginator.count }} cuentas de clientes.</p></div></div>
+        <div class="adm-card-heading">
+            <div><h2>Clientes</h2><p>{{ clientes.paginator.count }} cuentas de clientes.</p></div>
+            {% if clientes_con_nombre_inusual %}<span class="adm-pill red">{{ clientes_con_nombre_inusual }} para revisar en esta página</span>{% endif %}
+        </div>
+        {% if clientes_con_nombre_inusual %}<p class="user-review-note">La validación nueva evita estos nombres en futuros registros; las cuentas que ya existían se conservan. Desactiva o elimina las que no reconozcas.</p>{% endif %}
         <div class="adm-table-wrap">
             <table class="adm-table">
                 <thead><tr><th>Nombre</th><th>Correo</th><th>Perfil de huésped</th><th>Rol y estado</th><th>Guardar cambios</th><th>Acciones</th></tr></thead>
                 <tbody>
                     {% for usuario in clientes %}
                     <tr>
-                        <td><strong>{{ usuario.nombre }} {{ usuario.apellido }}</strong></td>
+                        <td class="user-name-cell">
+                            <strong class="user-display-name" title="{{ usuario.nombre }} {{ usuario.apellido }}">{{ usuario.nombre }} {{ usuario.apellido }}</strong>
+                            {% if usuario.nombre_inusual %}<span class="user-name-review">Nombre por revisar</span>{% endif %}
+                        </td>
                         <td>{{ usuario.correo }}</td>
                         <td>{% if usuario.tiene_perfil_huesped %}<span class="adm-pill green">Perfil completo</span>{% else %}<button class="adm-button secondary" type="button" data-completar-perfil="{{ usuario.id }}">Completar perfil</button>{% endif %}</td>
                         <td>
@@ -99,7 +106,7 @@
                 <tbody>
                     {% for usuario in personal %}
                     <tr>
-                        <td><strong>{{ usuario.nombre }} {{ usuario.apellido }}</strong></td>
+                        <td class="user-name-cell"><strong class="user-display-name" title="{{ usuario.nombre }} {{ usuario.apellido }}">{{ usuario.nombre }} {{ usuario.apellido }}</strong></td>
                         <td>{{ usuario.correo }}</td>
                         <td>
                             <form id="formUsuario{{ usuario.id }}" method="post" class="user-role-form">

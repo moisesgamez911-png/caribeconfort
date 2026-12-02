@@ -3716,11 +3716,18 @@ def usuariosadmin(request):
     clientes = usuarios.filter(roles__nombre='Cliente').annotate(
         tiene_perfil_huesped=Exists(Huespedes.objects.filter(usuarios_id=OuterRef('pk'))),
     ).order_by('apellido', 'nombre')
+    clientes_pagina = Paginator(clientes, 25).get_page(request.GET.get('clientes_page'))
+    for usuario in clientes_pagina:
+        usuario.nombre_inusual = not (
+            nombre_persona_valido(usuario.nombre)
+            and nombre_persona_valido(usuario.apellido)
+        )
     personal = usuarios.filter(
         roles__nombre__in=['Administrador', 'Recepcionista'],
     ).order_by('apellido', 'nombre')
     return render(request, 'admini/usuarios.html', {
-        'clientes': Paginator(clientes, 25).get_page(request.GET.get('clientes_page')),
+        'clientes': clientes_pagina,
+        'clientes_con_nombre_inusual': sum(1 for usuario in clientes_pagina if usuario.nombre_inusual),
         'personal': Paginator(personal, 25).get_page(request.GET.get('personal_page')),
         'roles': Roles.objects.order_by('nombre'),
         'nacionalidades': NACIONALIDADES,

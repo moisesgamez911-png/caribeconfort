@@ -647,6 +647,113 @@ body.admin-services-page .adm-table .service-categories-table .service-catalog-d
     display: none !important;
 }
 
+/* Consola de cuentas: jerarquía más clara y filas compactas para nombres/correos largos. */
+body.admin-users-page .adm-page { max-width: 1540px; }
+body.admin-users-page .adm-heading { align-items: center; margin-bottom: 20px; }
+body.admin-users-page .adm-heading h1 { letter-spacing: -.025em; }
+body.admin-users-page .adm-card {
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(20, 55, 57, .055);
+}
+body.admin-users-page .adm-search { flex-wrap: wrap; justify-content: flex-end; }
+body.admin-users-page .adm-search input[type="search"] { width: min(330px, 42vw); min-width: 220px; }
+body.admin-users-page .user-tabs {
+    width: fit-content;
+    margin: 0 0 14px;
+    padding: 5px;
+    gap: 5px;
+    border: 1px solid #e1e8e6;
+    border-radius: 12px;
+    background: #eaf0ee;
+}
+body.admin-users-page .user-tab {
+    min-height: 38px;
+    padding: 8px 18px;
+    border-color: transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: #526a6d;
+}
+body.admin-users-page .user-tab[aria-selected="true"] {
+    background: #16484b;
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(22, 72, 75, .18);
+}
+body.admin-users-page .user-panel .adm-card-heading { align-items: center; margin-bottom: 14px; }
+body.admin-users-page .user-panel .adm-table { min-width: 1080px; table-layout: fixed; }
+body.admin-users-page .user-panel .adm-table th,
+body.admin-users-page .user-panel .adm-table td { padding: 11px 13px; }
+body.admin-users-page .user-panel .adm-table th:nth-child(1) { width: 22%; }
+body.admin-users-page .user-panel .adm-table th:nth-child(2) { width: 22%; }
+body.admin-users-page .user-panel .adm-table th:nth-child(3) { width: 15%; }
+body.admin-users-page .user-panel .adm-table th:nth-child(4) { width: 22%; }
+body.admin-users-page .user-panel .adm-table th:nth-child(5) { width: 12%; }
+body.admin-users-page .user-panel .adm-table th:nth-child(6) { width: 7%; }
+body.admin-users-page .user-name-cell { min-width: 0; }
+body.admin-users-page .user-display-name {
+    display: -webkit-box;
+    overflow: hidden;
+    color: #173f42;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+body.admin-users-page .user-panel .adm-table td:nth-child(2) { overflow-wrap: anywhere; }
+body.admin-users-page .user-role-form {
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+}
+body.admin-users-page .user-role-form select {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 30px 7px 10px;
+    border: 1px solid #d5dfdd;
+    border-radius: 8px;
+    background-color: #fff;
+}
+body.admin-users-page .user-active { white-space: nowrap; }
+body.admin-users-page .user-panel .adm-table td > .adm-button { min-width: 82px; min-height: 38px; }
+body.admin-users-page .user-delete-form { display: flex; justify-content: center; margin: 0; }
+body.admin-users-page .user-delete-form .icon-button { width: 40px; min-width: 40px; min-height: 38px; }
+body.admin-users-page .user-review-note {
+    margin: -2px 0 14px;
+    padding: 10px 12px;
+    border: 1px solid #f0d5aa;
+    border-radius: 9px;
+    background: #fff9ee;
+    color: #72572a;
+    font-size: 12px;
+    line-height: 1.5;
+}
+body.admin-users-page .user-name-review {
+    display: inline-flex;
+    margin-top: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #fff0e7;
+    color: #a94b24;
+    font-size: 10px;
+    font-weight: 700;
+}
+html[data-theme="dark"] body.admin-users-page .user-review-note {
+    border-color: #68583a;
+    background: #332d21;
+    color: #efd8a6;
+}
+html[data-theme="dark"] body.admin-users-page .user-name-review { background: #432f25; color: #ffc09c; }
+
+@media (max-width: 760px) {
+    body.admin-users-page .adm-heading { align-items: flex-start; }
+    body.admin-users-page .adm-search { width: 100%; justify-content: stretch; }
+    body.admin-users-page .adm-search input[type="search"] { flex: 1 1 100%; width: 100%; min-width: 0; }
+    body.admin-users-page .user-panel .adm-card-heading { align-items: flex-start; }
+    body.admin-users-page .user-role-form { grid-template-columns: 1fr; gap: 6px; }
+}
+
 html[data-theme="dark"] .adm-stat-icon,
 html[data-theme="dark"] .room-stat-icon {
     border-color: #485252;
