@@ -122,6 +122,8 @@
                         <progress class="payment-progress" value="{{ r.porcentaje_pagado }}" max="100" aria-label="Porcentaje pagado"></progress>
                         {% if r.estado == 'Pagada - Por validar' %}
                             <span class="payment-note payment-validating">Pago registrado · En validación</span>
+                        {% elif r.total_reembolsado > 0 %}
+                            <span class="payment-note payment-refunded">Reembolso registrado · no hay cobros pendientes</span>
                         {% elif r.esta_pagada %}
                             <span class="payment-note payment-complete"><i class="bi bi-check-circle" aria-hidden="true"></i> Pago registrado</span>
                         {% elif r.abono_pagado > 0 %}
@@ -136,7 +138,7 @@
                                 <i class="bi bi-stars" aria-hidden="true"></i>
                                 Agregar servicio
                             </a>
-                            {% if r.saldo_pendiente > 0 and r.estado != 'Cancelada' and r.estado != 'Finalizada' %}
+                            {% if r.saldo_pendiente > 0 and r.total_reembolsado == 0 and r.estado != 'Cancelada' and r.estado != 'Finalizada' %}
                                 <a href="/pagar-reserva/{{ r.id }}/" class="payment-button">
                                     <i class="bi bi-credit-card" aria-hidden="true"></i>
                                     Pagar faltante
@@ -465,7 +467,7 @@
                     </div>
                 </div>
 
-                <div class="elemento-resumen">
+                <div class="elemento-resumen" id="mdSaldoPendienteRow">
                     <i class="bi bi-wallet2"></i>
                     <div>
                         <span class="etiqueta">Saldo pendiente</span>
@@ -567,7 +569,7 @@
 
 <script src="{% static 'js/bootstrap.bundle.js' %}"></script>
 <script src="{% static 'js/feedback.js' %}?v=1"></script>
-<script src="{% static 'js/mi_reserva.js' %}?v=32"></script>
+<script src="{% static 'js/mi_reserva.js' %}?v=33"></script>
 <script src="{% static 'js/cliente-menu-movil.js' %}?v=1"></script>
 
 </body>

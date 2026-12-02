@@ -341,6 +341,84 @@ html[data-theme="dark"] .adm-category-actions .adm-button-danger {
     background: #38292b;
     color: #ffb4b4;
 }
+
+/* Tablas del catálogo de servicios: acciones compactas y lectura sin contenido pegado. */
+.admin-services-page .adm-card { min-width: 0; }
+.admin-services-page .adm-table-wrap { max-width: 100%; overscroll-behavior-inline: contain; }
+.admin-services-page .service-requests-table { min-width: 1180px; }
+.admin-services-page .service-history-table { min-width: 1420px; }
+.admin-services-page .service-categories-table { min-width: 760px; }
+.admin-services-page .service-catalog-table { min-width: 1120px; }
+.admin-services-page .service-requests-table td small,
+.admin-services-page .service-history-table td small,
+.admin-services-page .service-categories-table td small,
+.admin-services-page .service-catalog-table td small {
+    display: block;
+    margin-top: 4px;
+    color: #718587;
+    font-size: 11px;
+    line-height: 1.45;
+    white-space: normal;
+}
+.admin-services-page .service-categories-table td:first-child { min-width: 300px; }
+.admin-services-page .service-categories-table td:nth-child(2) { width: 150px; text-align: center; }
+.admin-services-page .service-categories-table td:last-child { width: 230px; }
+.admin-services-page .service-catalog-table td:nth-child(4) { min-width: 220px; max-width: 360px; }
+.admin-services-page .service-catalog-actions-cell { min-width: 210px; }
+.admin-services-page .service-catalog-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+body.admin-services-page .adm-table .service-catalog-delete-form,
+body.admin-services-page .adm-table .service-categories-table .service-catalog-delete-form {
+    display: inline-flex;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+body.admin-services-page .adm-table .service-catalog-delete-form .adm-button,
+body.admin-services-page .adm-table .service-categories-table .service-catalog-delete-form .adm-button {
+    width: auto;
+    min-width: 96px;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+body.admin-services-page .adm-table .service-categories-table .service-catalog-delete-form .adm-button { min-width: 150px; }
+.admin-services-page .service-category-create-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.admin-services-page .service-category-create-row input {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #cfd9d7;
+    border-radius: 8px;
+    font: inherit;
+}
+.admin-services-page .service-requests-card .service-request-actions { min-width: 205px; }
+.admin-services-page .service-requests-card .service-request-actions form { gap: 8px; }
+.admin-services-page .service-requests-card .service-request-actions select { min-height: 40px; padding: 8px 10px; border: 1px solid #d5dedc; border-radius: 8px; }
+.admin-services-page .service-requests-card .service-request-actions > .adm-button { margin-top: 0; }
+.admin-services-page .service-requests-card .service-reject-button { margin-top: 8px; }
+.admin-services-page .service-history-table td:last-child { min-width: 220px; }
+.admin-services-page .service-history-table .btn-procesar-reembolso { white-space: normal; }
+
+@media (max-width: 640px) {
+    .admin-services-page .adm-card { padding: 16px; }
+    .admin-services-page .adm-card-heading { gap: 10px; }
+    .admin-services-page .service-category-create-row { grid-template-columns: 1fr; }
+    .admin-services-page .service-category-create-row .adm-button { width: 100%; }
+}
 .adm-category-destination .adm-help-text { margin: 0; }
 .adm-delete-form { display: flex; justify-content: flex-end; padding: 0 16px 16px; }
 .adm-upload-card { max-width: 100%; }

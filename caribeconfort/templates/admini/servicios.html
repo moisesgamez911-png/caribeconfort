@@ -7,10 +7,10 @@
     <title>Servicios | Caribe Confort</title>
     <link rel="stylesheet" href="{% static 'css/barra-encabezado.css' %}?v=107">
     <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
-    <link rel="stylesheet" href="{% static 'css/administrador/modulos.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/administrador/modulos.css' %}?v=5">
     <link rel="stylesheet" href="{% static 'css/admin-panel-shell.css' %}?v=13">
 </head>
-<body>
+<body class="admin-services-page">
 {% include 'inc/admin_header.html' %}
 {% include 'inc/admin_nav.html' %}
 <main class="ad-main adm-page">
@@ -24,7 +24,7 @@
             <div><h2>Solicitudes pendientes ({{ notificaciones_servicios }})</h2><p>Revisa quién solicitó cada servicio, sus beneficiarios y el método de pago antes de aprobar o rechazar.</p></div>
         </div>
         <div class="adm-table-wrap">
-            <table class="adm-table">
+            <table class="adm-table service-requests-table">
                 <thead><tr><th>Huésped y solicitud</th><th>Beneficiario(s)</th><th>Reserva</th><th>Habitación</th><th>Servicio</th><th>Cantidad</th><th>Valor</th><th>Estado</th><th>Acciones</th></tr></thead>
                 <tbody>
                     {% for item in servicios_pendientes %}
@@ -63,7 +63,7 @@
             <span class="adm-pill gray">{{ servicios_recientes|length }} registros</span>
         </div>
         <div class="adm-table-wrap">
-            <table class="adm-table">
+            <table class="adm-table service-history-table">
                 <thead><tr><th>Huésped y contacto</th><th>Beneficiario(s)</th><th>Reserva / habitación</th><th>Servicio</th><th>Fecha</th><th>Cant.</th><th>Valor</th><th>Estado / pago</th><th>Reembolso</th></tr></thead>
                 <tbody>
                     {% for item in servicios_recientes %}
@@ -119,22 +119,22 @@
             <input type="hidden" name="accion" value="crear_categoria">
             <div class="adm-field adm-span-2">
                     <label for="nombreCategoriaServicio">Nueva categoría</label>
-                    <div class="fila" style="margin-bottom: 20px;">
-                    <input class="Input"  style="flex: 1 1 400px;" id="nombreCategoriaServicio" name="nombre_categoria" maxlength="50" required>
-                    <button class="adm-button" style="flex: 1 1 auto;" type="submit">Crear categoría</button>
+                    <div class="service-category-create-row">
+                    <input id="nombreCategoriaServicio" name="nombre_categoria" maxlength="50" required>
+                    <button class="adm-button" type="submit">Crear categoría</button>
                     </div>
             </div>
         </form>
         <div class="adm-table-wrap">
-            <table class="adm-table">
+            <table class="adm-table service-categories-table">
                     <thead><tr><th>Categoría</th><th>Servicios asociados</th><th>Acciones</th></tr></thead>
                     <tbody>
                         {% for categoria in categorias_servicio %}
                         <tr>
                             <td><strong>{{ categoria.nombre }}</strong>{% if categoria.cantidad_servicios %}<small>Reasigna o elimina sus servicios antes de borrar esta categoría.</small>{% endif %}</td>
                             <td>{{ categoria.cantidad_servicios }}</td>
-                            <td>
-                                <form method="post" class="adm-delete-form" data-confirm-message="¿Eliminar la categoría {{ categoria.nombre }}?">
+                            <td class="service-catalog-actions-cell">
+                                <form method="post" class="adm-delete-form service-catalog-delete-form" data-confirm-message="¿Eliminar la categoría {{ categoria.nombre }}?">
                                     {% csrf_token %}
                                     <input type="hidden" name="accion" value="eliminar_categoria">
                                     <input type="hidden" name="categoria_id" value="{{ categoria.id }}">
@@ -150,7 +150,7 @@
     <section class="adm-card">
         <div class="adm-card-heading"><div><h2>Servicios registrados</h2><p>{{ servicios|length }} servicios en el catálogo.</p></div></div>
         <div class="adm-table-wrap">
-            <table class="adm-table">
+            <table class="adm-table service-catalog-table">
                     <thead><tr><th>Imagen</th><th>Nombre</th><th>Categoría</th><th>Descripción</th><th>Precio</th><th>Estado</th><th>Destacado para clientes</th><th>Acciones</th></tr></thead>
                 <tbody>
                     {% for servicio in servicios %}
@@ -162,14 +162,16 @@
                         <td>${{ servicio.precio|precio:2 }}</td>
                         <td><span class="adm-pill {% if servicio.estado %}green{% else %}gray{% endif %}">{% if servicio.estado %}Activo{% else %}Inactivo{% endif %}</span></td>
                         <td>{% if servicio.destacado %}<span class="adm-pill green">Recomendado</span>{% else %}—{% endif %}</td>
-                        <td>
+                        <td class="service-catalog-actions-cell">
+                            <div class="service-catalog-actions">
                             <button class="adm-button secondary" type="button" data-open-dialog="editarServicio{{ servicio.id }}">Editar</button>
-                            <form method="post" class="adm-delete-form" data-confirm-message="¿Eliminar el servicio {{ servicio.nombre }}?">
+                            <form method="post" class="adm-delete-form service-catalog-delete-form" data-confirm-message="¿Eliminar el servicio {{ servicio.nombre }}?">
                                 {% csrf_token %}
                                 <input type="hidden" name="accion" value="eliminar">
                                 <input type="hidden" name="servicio_id" value="{{ servicio.id }}">
                                 <button class="adm-button danger" type="submit">Eliminar</button>
                             </form>
+                            </div>
                         </td>
                     </tr>
                     <dialog class="adm-dialog" id="editarServicio{{ servicio.id }}" aria-labelledby="tituloEditarServicio{{ servicio.id }}">

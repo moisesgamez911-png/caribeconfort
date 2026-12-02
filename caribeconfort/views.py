@@ -133,6 +133,33 @@ def _pagos_confirmados():
     return Pagos.objects.filter(estado_pago='Confirmado')
 
 
+def _resumen_pago_alojamiento(reserva):
+    """Totales de alojamiento; los cobros y reembolsos de servicios van aparte."""
+    pagos = _pagos_confirmados().filter(
+        reservas=reserva,
+    ).exclude(metodopago='Pendiente')
+    totales = pagos.aggregate(
+        pagado=Sum('valor', filter=Q(concepto='Reserva', valor__gt=0)),
+        reembolsado=Sum(
+            'valor',
+            filter=Q(
+                concepto='Reembolso',
+                valor__lt=0,
+                pago_origen__concepto='Reserva',
+            ),
+        ),
+    )
+    pagado = totales.get('pagado') or Decimal('0.00')
+    reembolsado = abs(totales.get('reembolsado') or Decimal('0.00'))
+    neto = max(Decimal('0.00'), pagado - reembolsado)
+    return {
+        'pagado': pagado,
+        'reembolsado': reembolsado,
+        'neto': neto,
+        'saldo': max(Decimal('0.00'), reserva.valortotal - neto),
+    }
+
+
 def _conexion_correo_hotel():
     hotel = Hoteles.objects.filter(smtp_host__gt='').order_by('id').first()
     hotel_smtp_completo = hotel and all((
@@ -1246,12 +1273,11 @@ def pagar_reserva(request, reserva_id):
         messages.error(request, 'Esta reserva ya no admite pagos.')
         return redirect('/mis-reservas')
 
-    pagos_realizados = _pagos_confirmados().filter(
-        reservas=reserva,
-    ).exclude(metodopago='Pendiente').aggregate(total=Sum('valor'))['total'] or Decimal('0.00')
-    saldo_pendiente = max(Decimal('0.00'), reserva.valortotal - pagos_realizados)
+    resumen_pago = _resumen_pago_alojamiento(reserva)
+    pagos_realizados = resumen_pago['neto']
+    saldo_pendiente = resumen_pago['saldo']
 
-    if saldo_pendiente == 0:
+    if resumen_pago['reembolsado'] > 0 or saldo_pendiente == 0:
         messages.info(request, 'La reserva no tiene saldo pendiente.')
         return redirect('/mis-reservas')
 
@@ -1292,11 +1318,10 @@ def procesar_pago(request, reserva_id):
             messages.error(request, 'Esta reserva ya no admite pagos.')
             return redirect('/mis-reservas')
 
-        pagos_realizados = _pagos_confirmados().filter(
-            reservas=reserva,
-        ).exclude(metodopago='Pendiente').aggregate(total=Sum('valor'))['total'] or Decimal('0.00')
-        saldo_pendiente = max(Decimal('0.00'), reserva.valortotal - pagos_realizados)
-        if saldo_pendiente <= 0:
+        resumen_pago = _resumen_pago_alojamiento(reserva)
+        pagos_realizados = resumen_pago['neto']
+        saldo_pendiente = resumen_pago['saldo']
+        if resumen_pago['reembolsado'] > 0 or saldo_pendiente <= 0:
             messages.info(request, 'La reserva ya está pagada.')
             return redirect('/mis-reservas')
 
@@ -1778,11 +1803,15 @@ def mis_reservas(request):
         ).values('reservas_id').annotate(
             total_pagado=Sum(
                 'valor',
-                filter=Q(valor__gt=0, concepto__in=['Reserva', 'Servicio']),
+                filter=Q(valor__gt=0, concepto='Reserva'),
             ),
             total_reembolsado=Sum(
                 'valor',
-                filter=Q(concepto='Reembolso', valor__lt=0),
+                filter=Q(
+                    concepto='Reembolso',
+                    valor__lt=0,
+                    pago_origen__concepto='Reserva',
+                ),
             ),
         )
     }

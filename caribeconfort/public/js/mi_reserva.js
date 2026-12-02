@@ -219,6 +219,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 const totalReembolsado = Number.parseFloat(this.dataset.reembolsadoNumerico || "0");
                 const filaReembolso = document.getElementById("mdReembolsoRow");
                 if (filaReembolso) filaReembolso.hidden = totalReembolsado <= 0;
+                const filaSaldoPendiente = document.getElementById("mdSaldoPendienteRow");
+                if (filaSaldoPendiente) filaSaldoPendiente.hidden = totalReembolsado > 0;
                 setVal(
                     "mdTlConfirmadaLabel",
                     estado === "Pagada - Por validar" ? "Pago en validación" : "Confirmada"
@@ -260,7 +262,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     btnPagarSaldo.href = this.dataset.pagoUrl || "#";
                     btnPagarSaldo.classList.toggle(
                         "is-hidden",
-                        !(saldoPendiente > 0) || estado === "Cancelada" || estado === "Finalizada"
+                        !(saldoPendiente > 0) || totalReembolsado > 0 || estado === "Cancelada" || estado === "Finalizada"
                     );
                 }
                 
