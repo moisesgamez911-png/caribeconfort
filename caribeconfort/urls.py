@@ -2,7 +2,7 @@
 from django.urls import include, path
 from django.conf import settings
 from django.views.static import serve as serve_media
-from caribeconfort.views import (home, galeria, servicios, habitaciones, imagenes, registrarhabitacion, registrarservicio, buscar_disponibilidad, iniciosesion
+from caribeconfort.views import (home, ver_hotel_desde_admin, volver_panel_admin, galeria, servicios, habitaciones, imagenes, registrarhabitacion, registrarservicio, buscar_disponibilidad, iniciosesion
                                  , administrador, recepcionista, logout_view, planes, registrarcliente, confirmar_codigo,crear_reserva,reservasadmin,
                                  habitacionesadmin, pagar_reserva, procesar_pago, crear_reserva_plan, solicitar_servicio, mis_reservas,
                                 perfil_cliente, recuperar_password, cambiar_password_reset,cancelar_reserva,
@@ -22,6 +22,8 @@ from caribeconfort.views import (home, galeria, servicios, habitaciones, imagene
 
 urlpatterns = [
     path('i18n/', include('django.conf.urls.i18n')),
+    path('admin/ver-hotel', ver_hotel_desde_admin, name='ver_hotel_desde_admin'),
+    path('admin/volver-panel', volver_panel_admin, name='volver_panel_admin'),
     path('', home),
     path('dejar-resena/<uuid:token>/', dejar_resena, name='dejar_resena'),
     path('home', home),

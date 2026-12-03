@@ -20,8 +20,8 @@
 
     <div class="nav-actions">
         {% include "clientes/idioma_switcher.html" %}
-        {% if request.GET.desde == 'admin' and request.session.rol == 'Administrador' %}
-            <a href="/administrador" class="login-link admin-return-link">← Volver al panel</a>
+        {% if request.session.retorno_panel_admin and request.session.rol == 'Administrador' %}
+            <a href="/admin/volver-panel" class="login-link admin-return-link">← Volver al panel administrativo</a>
         {% endif %}
         {% if request.session.usuario_id %}
             <div class="user-menu-wrap">

@@ -491,6 +491,20 @@ def home(request):
         'direccion_mapa': direccion_mapa or 'Riohacha, La Guajira, Colombia',
     })
 
+
+def ver_hotel_desde_admin(request):
+    if request.session.get('rol') != 'Administrador':
+        return redirect('/login')
+    request.session['retorno_panel_admin'] = True
+    return redirect('/home?desde=admin')
+
+
+def volver_panel_admin(request):
+    if request.session.get('rol') != 'Administrador':
+        return redirect('/login')
+    request.session.pop('retorno_panel_admin', None)
+    return redirect('/administrador')
+
 def galeria(request):
     categoria_id = request.GET.get('categoria')
     busqueda = request.GET.get('q', '').strip()[:100]

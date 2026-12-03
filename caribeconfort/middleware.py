@@ -22,6 +22,7 @@ class MultiSessionMiddleware(SessionMiddleware):
         '/admintiposhabitacion', '/adminconfiguracion', '/admingaleria',
         '/adminconvenios', '/adminreportes', '/recepcion',
         '/adminreglas-descuento',
+        '/admin/ver-hotel', '/admin/volver-panel',
     )
 
     def __init__(self, get_response):
@@ -36,6 +37,8 @@ class MultiSessionMiddleware(SessionMiddleware):
     def _cookie_name_for_request(self, request):
         path = request.path_info
         if self._is_admin_path(path):
+            return self.admin_cookie_name
+        if path.rstrip('/') in {'/home', '/'} and request.GET.get('desde') == 'admin':
             return self.admin_cookie_name
 
         is_invoice_path = (
