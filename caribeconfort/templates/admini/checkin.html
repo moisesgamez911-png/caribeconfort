@@ -51,7 +51,7 @@
                     </div>
                     <div class="ck-field">
                         <label>Teléfono</label>
-                        <input type="tel" name="telefono" value="{{ reserva.huespedes.telefono }}" required>
+                        <input type="tel" name="telefono" inputmode="numeric" pattern="[0-9]{7,15}" maxlength="15" value="{{ reserva.huespedes.telefono }}" required>
                     </div>
                     <div class="ck-field">
                         <label>Correo electrónico</label>

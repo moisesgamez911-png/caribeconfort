@@ -18,9 +18,24 @@ class Usuarios(models.Model):
     correo=models.EmailField(max_length=100, unique=True)
     contrasena=models.CharField(max_length=255)
     estado=models.BooleanField(default=1)
+    fecha_creacion=models.DateTimeField(default=timezone.now, editable=False)
 
     class Meta:
         db_table='usuarios'
+
+
+class UsuarioEliminado(models.Model):
+    usuario_id_original = models.PositiveBigIntegerField(null=True, blank=True)
+    nombre = models.CharField(max_length=100)
+    apellido = models.CharField(max_length=100)
+    correo = models.EmailField(max_length=100)
+    rol = models.CharField(max_length=100)
+    fecha_creacion = models.DateTimeField(null=True, blank=True)
+    fecha_eliminacion = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'usuarios_eliminados'
+        ordering = ['-fecha_eliminacion']
 
 class Hoteles(models.Model):
     nombre=models.CharField(max_length=100)

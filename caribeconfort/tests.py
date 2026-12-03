@@ -2351,7 +2351,7 @@ class SMTPMailConfigurationTests(TestCase):
             use_ssl=False,
             fail_silently=False,
         )
-        self.assertIn('#16484b', send_mail.call_args.kwargs['html_message'])
+        self.assertIn('#fbf9f5', send_mail.call_args.kwargs['html_message'])
         self.assertIn('Tu servicio fue aprobado', send_mail.call_args.kwargs['html_message'])
 
 

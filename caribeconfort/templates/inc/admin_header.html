@@ -74,7 +74,7 @@
             </button>
             <div class="ad-usuario-menu" id="adUsuarioMenu">
                 <p>{{ nombre|default:request.session.usuario_nom|default:"Administrador" }}<small>{{ rol|default:request.session.rol|default:"Administrador" }}</small></p>
-                <a href="/home">{% trans "Ver sitio del hotel" %}</a>
+                <a href="/home?desde=admin">{% trans "Ver sitio del hotel" %}</a>
                 <a href="/logout?scope=admin" class="salir">{% trans "Cerrar sesión" %}</a>
             </div>
         </div>

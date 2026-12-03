@@ -164,7 +164,7 @@
             <label>Número de documento<input name="identificacion" maxlength="50" required></label>
             <label>Nombres<input name="nombres" maxlength="100" required></label>
             <label>Apellidos<input name="apellidos" maxlength="100" required></label>
-            <label>Teléfono<input name="telefono" maxlength="100" required></label>
+            <label>Teléfono<input name="telefono" type="tel" inputmode="numeric" pattern="[0-9]{7,15}" maxlength="15" required></label>
             <label>Correo electrónico<input name="correo" type="email" maxlength="100"></label>
             <label>Dirección<input name="direccion" maxlength="100" required></label>
             <label>Nacionalidad<input name="nacionalidad" value="Colombiana" maxlength="100" required></label>

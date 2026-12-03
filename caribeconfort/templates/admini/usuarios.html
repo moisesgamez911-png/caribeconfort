@@ -7,7 +7,7 @@
     <title>Usuarios | Caribe Confort</title>
     <link rel="stylesheet" href="{% static 'css/barra-encabezado.css' %}?v=107">
     <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
-    <link rel="stylesheet" href="{% static 'css/administrador/modulos.css' %}?v=6">
+    <link rel="stylesheet" href="{% static 'css/administrador/modulos.css' %}?v=7">
     <link rel="stylesheet" href="{% static 'css/feedback.css' %}?v=1">
     <link rel="stylesheet" href="{% static 'css/admin-panel-shell.css' %}?v=13">
 </head>
@@ -47,6 +47,7 @@
     <div class="user-tabs" role="tablist" aria-label="Tipo de usuarios">
         <button type="button" class="user-tab" id="tabClientes" role="tab" data-user-tab="clientes" aria-controls="panelClientes" aria-selected="true">Clientes</button>
         <button type="button" class="user-tab" id="tabPersonal" role="tab" data-user-tab="personal" aria-controls="panelPersonal" aria-selected="false">Personal</button>
+        <button type="button" class="user-tab" id="tabEliminados" role="tab" data-user-tab="eliminados" aria-controls="panelEliminados" aria-selected="false">Usuarios eliminados</button>
     </div>
     <section class="adm-card user-panel" id="panelClientes" role="tabpanel" aria-labelledby="tabClientes" data-user-panel="clientes">
         <div class="adm-card-heading">
@@ -56,7 +57,7 @@
         {% if clientes_con_nombre_inusual %}<p class="user-review-note">La validación nueva evita estos nombres en futuros registros; las cuentas que ya existían se conservan. Desactiva o elimina las que no reconozcas.</p>{% endif %}
         <div class="adm-table-wrap">
             <table class="adm-table">
-                <thead><tr><th>Nombre</th><th>Correo</th><th>Perfil de huésped</th><th>Rol y estado</th><th>Guardar cambios</th><th>Acciones</th></tr></thead>
+                <thead><tr><th>Nombre</th><th>Correo</th><th>Creado</th><th>Perfil de huésped</th><th>Rol y estado</th><th>Guardar cambios</th><th>Acciones</th></tr></thead>
                 <tbody>
                     {% for usuario in clientes %}
                     <tr>
@@ -65,6 +66,7 @@
                             {% if usuario.nombre_inusual %}<span class="user-name-review">Nombre por revisar</span>{% endif %}
                         </td>
                         <td>{{ usuario.correo }}</td>
+                        <td>{{ usuario.fecha_creacion|date:'d/m/Y H:i' }}</td>
                         <td>{% if usuario.tiene_perfil_huesped %}<span class="adm-pill green">Perfil completo</span>{% else %}<button class="adm-button secondary" type="button" data-completar-perfil="{{ usuario.id }}">Completar perfil</button>{% endif %}</td>
                         <td>
                             <form id="formUsuario{{ usuario.id }}" method="post" class="user-role-form">
@@ -86,7 +88,7 @@
                             </form>
                         </td>
                     </tr>
-                    {% empty %}<tr><td class="adm-empty" colspan="6">No hay clientes que coincidan con la búsqueda.</td></tr>{% endfor %}
+                    {% empty %}<tr><td class="adm-empty" colspan="7">No hay clientes que coincidan con la búsqueda.</td></tr>{% endfor %}
                 </tbody>
             </table>
         </div>
@@ -102,12 +104,13 @@
         <div class="adm-card-heading"><div><h2>Personal del Hotel</h2><p>{{ personal.paginator.count }} cuentas de administradores y recepcionistas.</p></div></div>
         <div class="adm-table-wrap">
             <table class="adm-table">
-                <thead><tr><th>Nombre</th><th>Correo</th><th>Rol y estado</th><th>Guardar cambios</th><th>Acciones</th></tr></thead>
+                <thead><tr><th>Nombre</th><th>Correo</th><th>Creado</th><th>Rol y estado</th><th>Guardar cambios</th><th>Acciones</th></tr></thead>
                 <tbody>
                     {% for usuario in personal %}
                     <tr>
                         <td class="user-name-cell"><strong class="user-display-name" title="{{ usuario.nombre }} {{ usuario.apellido }}">{{ usuario.nombre }} {{ usuario.apellido }}</strong></td>
                         <td>{{ usuario.correo }}</td>
+                        <td>{{ usuario.fecha_creacion|date:'d/m/Y H:i' }}</td>
                         <td>
                             <form id="formUsuario{{ usuario.id }}" method="post" class="user-role-form">
                                 {% csrf_token %}<input type="hidden" name="usuario_id" value="{{ usuario.id }}">
@@ -131,7 +134,7 @@
                             </div>
                         </td>
                     </tr>
-                    {% empty %}<tr><td class="adm-empty" colspan="5">No hay personal que coincida con la búsqueda.</td></tr>{% endfor %}
+                    {% empty %}<tr><td class="adm-empty" colspan="6">No hay personal que coincida con la búsqueda.</td></tr>{% endfor %}
                 </tbody>
             </table>
         </div>
@@ -139,6 +142,25 @@
         <nav class="adm-pagination" aria-label="Paginación del personal">
             <span>Página {{ personal.number }} de {{ personal.paginator.num_pages }}</span>
             <div>{% if personal.has_previous %}<a href="?q={{ busqueda|urlencode }}&amp;personal_page={{ personal.previous_page_number }}&amp;tab=personal">Anterior</a>{% endif %}{% if personal.has_next %}<a href="?q={{ busqueda|urlencode }}&amp;personal_page={{ personal.next_page_number }}&amp;tab=personal">Siguiente</a>{% endif %}</div>
+        </nav>
+        {% endif %}
+    </section>
+    <section class="adm-card user-panel" id="panelEliminados" role="tabpanel" aria-labelledby="tabEliminados" data-user-panel="eliminados" hidden>
+        <div class="adm-card-heading"><div><h2>Usuarios eliminados</h2><p>{{ eliminados.paginator.count }} cuentas registradas en el historial.</p></div></div>
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Creación</th><th>Eliminación</th></tr></thead>
+                <tbody>
+                    {% for usuario in eliminados %}
+                    <tr><td><strong>{{ usuario.nombre }} {{ usuario.apellido }}</strong></td><td>{{ usuario.correo }}</td><td>{{ usuario.rol }}</td><td>{% if usuario.fecha_creacion %}{{ usuario.fecha_creacion|date:'d/m/Y H:i' }}{% else %}—{% endif %}</td><td>{{ usuario.fecha_eliminacion|date:'d/m/Y H:i' }}</td></tr>
+                    {% empty %}<tr><td class="adm-empty" colspan="5">Todavía no hay usuarios eliminados.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if eliminados.paginator.num_pages > 1 %}
+        <nav class="adm-pagination" aria-label="Paginación de usuarios eliminados">
+            <span>Página {{ eliminados.number }} de {{ eliminados.paginator.num_pages }}</span>
+            <div>{% if eliminados.has_previous %}<a href="?q={{ busqueda|urlencode }}&amp;eliminados_page={{ eliminados.previous_page_number }}&amp;tab=eliminados">Anterior</a>{% endif %}{% if eliminados.has_next %}<a href="?q={{ busqueda|urlencode }}&amp;eliminados_page={{ eliminados.next_page_number }}&amp;tab=eliminados">Siguiente</a>{% endif %}</div>
         </nav>
         {% endif %}
     </section>
@@ -169,7 +191,7 @@
                         <select id="nuevoTipoDocumento" name="tipodocumento"><option value="">Selecciona</option><option value="CC">CC</option><option value="CE">CE</option><option value="Pasaporte">Pasaporte</option><option value="TI">TI</option></select>
                     </div>
                     <div class="adm-field"><label for="nuevaIdentificacion">Número de documento</label><input id="nuevaIdentificacion" name="identificacion" maxlength="50" autocomplete="off"></div>
-                    <div class="adm-field"><label for="nuevoTelefono">Teléfono</label><input id="nuevoTelefono" name="telefono" maxlength="100" autocomplete="tel"></div>
+                    <div class="adm-field"><label for="nuevoTelefono">Teléfono</label><input id="nuevoTelefono" name="telefono" type="tel" inputmode="numeric" pattern="[0-9]{7,15}" maxlength="15" autocomplete="tel"></div>
                     <div class="adm-field"><label for="nuevaNacionalidad">Nacionalidad</label>
                         <select id="nuevaNacionalidad" name="nacionalidad"><option value="">Selecciona</option>{% for gentilicio, pais in nacionalidades.items %}<option value="{{ gentilicio }}">{{ gentilicio }}</option>{% endfor %}</select>
                     </div>
@@ -216,7 +238,7 @@
         <div class="adm-form-grid">
             <div class="adm-field"><label for="perfilTipoDocumento">Tipo de documento</label><select id="perfilTipoDocumento" name="tipodocumento" required><option value="">Selecciona</option><option value="CC">CC</option><option value="CE">CE</option><option value="Pasaporte">Pasaporte</option><option value="TI">TI</option></select></div>
             <div class="adm-field"><label for="perfilIdentificacion">Número de documento</label><input id="perfilIdentificacion" name="identificacion" maxlength="50" required></div>
-            <div class="adm-field"><label for="perfilTelefono">Teléfono</label><input id="perfilTelefono" name="telefono" maxlength="100" required></div>
+            <div class="adm-field"><label for="perfilTelefono">Teléfono</label><input id="perfilTelefono" name="telefono" type="tel" inputmode="numeric" pattern="[0-9]{7,15}" maxlength="15" required></div>
             <div class="adm-field"><label for="perfilNacionalidad">Nacionalidad</label><select id="perfilNacionalidad" name="nacionalidad" required><option value="">Selecciona</option>{% for gentilicio, pais in nacionalidades.items %}<option value="{{ gentilicio }}">{{ gentilicio }}</option>{% endfor %}</select></div>
             <div class="adm-field adm-span-2"><label for="perfilDireccion">Dirección</label><input id="perfilDireccion" name="direccion" maxlength="100" required></div>
         </div>
@@ -229,7 +251,7 @@
     const userPanels = document.querySelectorAll('[data-user-panel]');
     const userTabField = document.getElementById('usuariosTabField');
     function activateUserTab(tab) {
-        const selectedTab = tab === 'personal' ? 'personal' : 'clientes';
+        const selectedTab = ['personal', 'eliminados'].includes(tab) ? tab : 'clientes';
         userTabs.forEach((button) => {
             const selected = button.dataset.userTab === selectedTab;
             button.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -247,7 +269,7 @@
         button.addEventListener('click', () => activateUserTab(button.dataset.userTab));
     });
     const queryParams = new URLSearchParams(window.location.search);
-    const defaultTab = queryParams.get('tab') || (queryParams.has('personal_page') ? 'personal' : 'clientes');
+    const defaultTab = queryParams.get('tab') || (queryParams.has('eliminados_page') ? 'eliminados' : (queryParams.has('personal_page') ? 'personal' : 'clientes'));
     activateUserTab(defaultTab);
 
     const nuevoUsuarioDialog = document.getElementById('nuevoUsuarioDialog');

@@ -689,6 +689,24 @@ body.admin-users-page .user-panel .adm-table th:nth-child(3) { width: 15%; }
 body.admin-users-page .user-panel .adm-table th:nth-child(4) { width: 22%; }
 body.admin-users-page .user-panel .adm-table th:nth-child(5) { width: 12%; }
 body.admin-users-page .user-panel .adm-table th:nth-child(6) { width: 7%; }
+body.admin-users-page #panelClientes .adm-table th:nth-child(1) { width: 14%; }
+body.admin-users-page #panelClientes .adm-table th:nth-child(2) { width: 18%; }
+body.admin-users-page #panelClientes .adm-table th:nth-child(3) { width: 13%; }
+body.admin-users-page #panelClientes .adm-table th:nth-child(4) { width: 14%; }
+body.admin-users-page #panelClientes .adm-table th:nth-child(5) { width: 23%; }
+body.admin-users-page #panelClientes .adm-table th:nth-child(6) { width: 10%; }
+body.admin-users-page #panelClientes .adm-table th:nth-child(7) { width: 8%; }
+body.admin-users-page #panelPersonal .adm-table th:nth-child(1) { width: 20%; }
+body.admin-users-page #panelPersonal .adm-table th:nth-child(2) { width: 24%; }
+body.admin-users-page #panelPersonal .adm-table th:nth-child(3) { width: 16%; }
+body.admin-users-page #panelPersonal .adm-table th:nth-child(4) { width: 23%; }
+body.admin-users-page #panelPersonal .adm-table th:nth-child(5) { width: 10%; }
+body.admin-users-page #panelPersonal .adm-table th:nth-child(6) { width: 7%; }
+body.admin-users-page #panelEliminados .adm-table th:nth-child(1) { width: 22%; }
+body.admin-users-page #panelEliminados .adm-table th:nth-child(2) { width: 22%; }
+body.admin-users-page #panelEliminados .adm-table th:nth-child(3) { width: 15%; }
+body.admin-users-page #panelEliminados .adm-table th:nth-child(4) { width: 20%; }
+body.admin-users-page #panelEliminados .adm-table th:nth-child(5) { width: 21%; }
 body.admin-users-page .user-name-cell { min-width: 0; }
 body.admin-users-page .user-display-name {
     display: -webkit-box;

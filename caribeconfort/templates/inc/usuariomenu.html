@@ -20,6 +20,9 @@
 
     <div class="nav-actions">
         {% include "clientes/idioma_switcher.html" %}
+        {% if request.GET.desde == 'admin' and request.session.rol == 'Administrador' %}
+            <a href="/administrador" class="login-link admin-return-link">← Volver al panel</a>
+        {% endif %}
         {% if request.session.usuario_id %}
             <div class="user-menu-wrap">
                 <button class="user-menu-button" id="btnUser" type="button" aria-label="{% trans 'Abrir menú de usuario' %}" aria-expanded="false" aria-controls="userMenu">

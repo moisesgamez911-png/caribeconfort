@@ -8,6 +8,12 @@ from collections import Counter
 _SEPARADORES_NOMBRE = {" ", "'", "’", "ʼ", "-", "‐", "‑", "·"}
 
 
+def telefono_numerico_valido(valor):
+    """Acepta teléfonos escritos solo con dígitos, con longitud internacional usual."""
+    telefono = str(valor or '').strip()
+    return re.fullmatch(r'[0-9]{7,15}', telefono) is not None
+
+
 def nombre_persona_valido(valor):
     """Acepta nombres Unicode y rechaza símbolos o repeticiones evidentemente abusivas."""
     nombre = unicodedata.normalize("NFC", str(valor or "")).strip()

@@ -14,6 +14,12 @@
 
     const form = document.querySelector(".registro-form");
 
+    document.querySelectorAll('input[inputmode="numeric"]').forEach((input) => {
+        input.addEventListener('input', () => {
+            input.value = input.value.replace(/[^0-9]/g, '');
+        });
+    });
+
     if (form) {
         form.addEventListener("submit", (e) => {
             const nombre     = form.querySelector("[name='nombre']").value.trim();

@@ -54,7 +54,7 @@ from caribeconfort.image_optimization import (
     guardar_variante_webp as _crear_variante_webp,
     ruta_variante_webp as _ruta_variante_webp,
 )
-from caribeconfort.validaciones import nombre_persona_valido
+from caribeconfort.validaciones import nombre_persona_valido, telefono_numerico_valido
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -65,6 +65,7 @@ from caribeconfort.models import (Habitaciones, Servicios,TipoHabitacion, Usuari
 Planes, CaracteristicaPlan, Huespedes, Roles, Pagos, Reservas, Hoteles, ServicioReserva, Acompanante,
 CodigosConvenio, TipoConvenio, ReglaDescuento, ReservaHabitacion)
 from caribeconfort.models import Resena
+from caribeconfort.models import UsuarioEliminado
 from caribeconfort.templatetags.reparar_texto import reparar_texto
 
 logger = logging.getLogger(__name__)
@@ -229,21 +230,32 @@ def _enviar_correo_hotel(asunto, titulo, mensaje, destinatario):
         raise RuntimeError('El destinatario no tiene un correo válido registrado.') from error
     hotel = Hoteles.objects.order_by('id').first()
     nombre_hotel = hotel.nombre if hotel else 'Caribe Confort'
-    mensaje_html = escape_html(mensaje).replace('\n', '<br>')
+    mensaje_seguro = escape_html(mensaje)
+    mensaje_seguro = re.sub(
+        r'(?i)(c[oó]digo(?: de verificaci[oó]n)?(?: es)?\s*[:\-]?\s*)(\d{6})',
+        lambda coincidencia: (
+            f'{coincidencia.group(1)}<span style="display:inline-block;padding:8px 14px;'
+            f'border:1px solid #e8d7ad;border-radius:8px;background:#fbf6e9;'
+            f'color:#36434b;font-size:20px;font-weight:bold;letter-spacing:4px">'
+            f'{coincidencia.group(2)}</span>'
+        ),
+        mensaje_seguro,
+    )
+    mensaje_html = mensaje_seguro.replace('\n', '<br>')
     html_message = f'''<!doctype html>
 <html lang="es"><head><meta charset="utf-8"></head>
-<body style="margin:0;padding:32px 12px;background:#f1f5f3;font-family:Arial,sans-serif;color:#24464a">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:0 auto;background:#fff;border:1px solid #dfe8e4;border-radius:16px;overflow:hidden">
-    <tr><td style="padding:24px 30px;background:#16484b;color:#fff">
-      <div style="font-family:Georgia,serif;font-size:27px;font-weight:bold;letter-spacing:.3px">{escape_html(nombre_hotel)}</div>
-      <div style="margin-top:5px;color:#dce9e5;font-size:12px;letter-spacing:1.6px;text-transform:uppercase">Hotel · Riohacha, La Guajira</div>
+<body style="margin:0;padding:32px 12px;background:#f5f3ef;font-family:Arial,sans-serif;color:#36434b">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:0 auto;background:#fff;border:1px solid #e8e3da;border-radius:16px;overflow:hidden">
+    <tr><td style="padding:26px 30px;background:#fbf9f5">
+      <div style="font-family:Georgia,serif;font-size:27px;font-weight:bold;letter-spacing:.3px;color:#35434b">{escape_html(nombre_hotel)}</div>
+      <div style="margin-top:6px;color:#8a7650;font-size:12px;letter-spacing:1.6px;text-transform:uppercase">Hotel · Riohacha, La Guajira</div>
     </td></tr>
-    <tr><td style="height:4px;background:#c6a15b;font-size:0">&nbsp;</td></tr>
+    <tr><td style="height:3px;background:#d4b978;font-size:0">&nbsp;</td></tr>
     <tr><td style="padding:32px 30px">
-      <h1 style="margin:0 0 18px;color:#16484b;font-size:23px;line-height:1.3">{escape_html(titulo)}</h1>
-      <div style="color:#42595a;font-size:15px;line-height:1.8">{mensaje_html}</div>
+      <h1 style="margin:0 0 18px;color:#293943;font-size:23px;line-height:1.35">{escape_html(titulo)}</h1>
+      <div style="color:#56636b;font-size:15px;line-height:1.8">{mensaje_html}</div>
     </td></tr>
-    <tr><td style="padding:18px 30px;background:#f7f9f8;border-top:1px solid #e6ece9;color:#718184;font-size:12px;line-height:1.6">
+    <tr><td style="padding:18px 30px;background:#fbf9f5;border-top:1px solid #eee9e0;color:#7d8588;font-size:12px;line-height:1.6">
       Este mensaje fue enviado automáticamente por {escape_html(nombre_hotel)}. Si necesitas ayuda, comunícate con recepción.
     </td></tr>
   </table>
@@ -2584,6 +2596,8 @@ def crear_reserva_admin(request):
         'telefono', 'direccion', 'nacionalidad',
     )):
         return responder('Completa todos los datos obligatorios del huésped.')
+    if not telefono_numerico_valido(datos_huesped['telefono']):
+        return responder('El teléfono debe contener solo números (de 7 a 15 dígitos).')
     limites_huesped = {
         'identificacion': 50,
         'nombres': 100,
@@ -2733,9 +2747,13 @@ def checkin_reserva(request, reserva_id):
 
             if request.method == 'POST':
                 huesped = reserva.huespedes
+                telefono_ingresado = request.POST.get('telefono', huesped.telefono).strip()
+                if not telefono_numerico_valido(telefono_ingresado):
+                    messages.error(request, 'El teléfono debe contener solo números (de 7 a 15 dígitos).')
+                    return render(request, 'admini/checkin.html', {'reserva': reserva})
                 huesped.nombres = request.POST.get('nombres', huesped.nombres).strip()
                 huesped.apellidos = request.POST.get('apellidos', huesped.apellidos).strip()
-                huesped.telefono = request.POST.get('telefono', huesped.telefono).strip()
+                huesped.telefono = telefono_ingresado
                 huesped.tipodocumento = request.POST.get('tipodocumento', huesped.tipodocumento)
                 huesped.identificacion = request.POST.get('identificacion', huesped.identificacion).strip()
                 huesped.direccion = request.POST.get('direccion', huesped.direccion or '').strip()
@@ -3513,6 +3531,14 @@ def usuariosadmin(request):
                     messages.error(request, 'Debe permanecer al menos un administrador activo.')
                 else:
                     nombre_usuario = f'{usuario.nombre} {usuario.apellido}'
+                    UsuarioEliminado.objects.create(
+                        usuario_id_original=usuario.id,
+                        nombre=usuario.nombre,
+                        apellido=usuario.apellido,
+                        correo=usuario.correo,
+                        rol=usuario.roles.nombre,
+                        fecha_creacion=usuario.fecha_creacion,
+                    )
                     usuario.delete()
                     messages.success(request, f'Usuario {nombre_usuario} eliminado correctamente.')
             return redirect('/adminusuarios')
@@ -3558,6 +3584,8 @@ def usuariosadmin(request):
                 errores['perfil'] = 'Completa documento, teléfono, dirección y nacionalidad.'
             if len(datos_huesped['identificacion']) > 50 or len(datos_huesped['telefono']) > 100 or len(datos_huesped['direccion']) > 100:
                 errores['perfil'] = 'Revisa la longitud de los datos del huésped.'
+            if datos_huesped['telefono'] and not telefono_numerico_valido(datos_huesped['telefono']):
+                errores['telefono'] = 'El teléfono debe contener solo números (de 7 a 15 dígitos).'
             if datos_huesped['identificacion'] and Huespedes.objects.filter(
                 identificacion=datos_huesped['identificacion'],
             ).exists():
@@ -3625,6 +3653,8 @@ def usuariosadmin(request):
                     'identificacion', 'telefono', 'direccion', 'nacionalidad',
                 )):
                     errores['perfil_huesped'] = 'Completa documento, teléfono, dirección y nacionalidad del cliente.'
+                if datos_huesped['telefono'] and not telefono_numerico_valido(datos_huesped['telefono']):
+                    errores['telefono'] = 'El teléfono debe contener solo números (de 7 a 15 dígitos).'
                 limites_huesped = {
                     'identificacion': 50,
                     'telefono': 100,
@@ -3725,10 +3755,19 @@ def usuariosadmin(request):
     personal = usuarios.filter(
         roles__nombre__in=['Administrador', 'Recepcionista'],
     ).order_by('apellido', 'nombre')
+    eliminados = UsuarioEliminado.objects.all()
+    if busqueda:
+        eliminados = eliminados.filter(
+            Q(nombre__icontains=busqueda)
+            | Q(apellido__icontains=busqueda)
+            | Q(correo__icontains=busqueda)
+            | Q(rol__icontains=busqueda)
+        )
     return render(request, 'admini/usuarios.html', {
         'clientes': clientes_pagina,
         'clientes_con_nombre_inusual': sum(1 for usuario in clientes_pagina if usuario.nombre_inusual),
         'personal': Paginator(personal, 25).get_page(request.GET.get('personal_page')),
+        'eliminados': Paginator(eliminados, 25).get_page(request.GET.get('eliminados_page')),
         'roles': Roles.objects.order_by('nombre'),
         'nacionalidades': NACIONALIDADES,
         'busqueda': busqueda,
@@ -5898,7 +5937,14 @@ def registrarcliente(request):
         elif len(apellido) > 100 or not nombre_persona_valido(apellido):
             errores.append('Escribe un apellido válido usando letras, espacios, apóstrofos o guiones.')
         if not correo:       errores.append('El correo es obligatorio.')
+        else:
+            try:
+                validate_email(correo)
+            except ValidationError:
+                errores.append('Ingresa un correo electrónico válido.')
         if not telefono:     errores.append('El teléfono es obligatorio.')
+        elif not telefono_numerico_valido(telefono):
+            errores.append('El teléfono debe contener solo números (de 7 a 15 dígitos).')
         if not tipo_doc:     errores.append('Selecciona el tipo de documento.')
         if not num_doc:      errores.append('El número de documento es obligatorio.')
         if nacionalidad not in NACIONALIDADES:
@@ -5907,7 +5953,7 @@ def registrarcliente(request):
             errores.append('La contraseña debe tener al menos 6 caracteres.')
         if password != password2:
             errores.append('Las contraseñas no coinciden.')
-        if correo and Usuarios.objects.filter(correo=correo).exists():
+        if correo and Usuarios.objects.filter(correo__iexact=correo).exists():
             errores.append('Ese correo ya está registrado.')
         if num_doc and Huespedes.objects.filter(identificacion=num_doc).exists():
             errores.append('Ese número de documento ya está registrado.')
@@ -5980,6 +6026,11 @@ def confirmar_codigo(request):
             'correo_destino': pendiente['correo'],
         }
         return render(request, 'clientes/registrarcliente.html', contexto)
+
+    if Usuarios.objects.filter(correo__iexact=pendiente['correo']).exists():
+        request.session.pop('registro_pendiente', None)
+        messages.error(request, 'Ese correo ya tiene una cuenta. Inicia sesión o utiliza otro correo.')
+        return redirect('/registrarcliente')
 
     try:
         rol_cliente = Roles.objects.get(nombre='Cliente')
@@ -7031,6 +7082,9 @@ def registrar_huesped_recepcion(request):
         'identificacion', 'nombres', 'apellidos', 'telefono', 'direccion', 'nacionalidad',
     )):
         messages.error(request, 'Completa todos los datos obligatorios del huésped.')
+        return redirect('/recepcion')
+    if not telefono_numerico_valido(datos['telefono']):
+        messages.error(request, 'El teléfono debe contener solo números (de 7 a 15 dígitos).')
         return redirect('/recepcion')
     if not nombre_persona_valido(datos['nombres']) or not nombre_persona_valido(datos['apellidos']):
         messages.error(request, 'Escribe un nombre y apellido válidos, usando letras, espacios, apóstrofos o guiones.')
